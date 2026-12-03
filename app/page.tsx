@@ -169,7 +169,8 @@ export default function Home() {
   const [settingsNotice, setSettingsNotice] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState("");
-  const requestCreatorAI = async (task: "script" | "ideas" | "coach", input: Record<string, string>) => {
+  const [videoAiAnswer, setVideoAiAnswer] = useState("");
+  const requestCreatorAI = async (task: "script" | "ideas" | "coach" | "video", input: Record<string, string>) => {
     const response = await fetch("/api/creator-ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -229,6 +230,24 @@ export default function Home() {
       setCoachAnswer(text);
     } catch (e) {
       setAiError(e instanceof Error ? e.message : (lang === "fr" ? "Échec de la réponse IA." : "AI response failed."));
+    } finally { setAiBusy(false); }
+  };
+  const analyzeVideoWithAI = async () => {
+    if (!transcript.trim() || !report || aiBusy) return;
+    setAiBusy(true); setAiError(""); setVideoAiAnswer("");
+    try {
+      const text = await requestCreatorAI("video", {
+        plateforme: platform, objectif: goal,
+        transcription: transcript.trim().slice(0, 4500),
+        durée: Math.round(report.duration) + " secondes",
+        format: report.ratio,
+        changementsVisuels: String(report.variation) + "/100",
+        luminosité: String(report.brightness) + "/255",
+        signalAudio: report.audio ? "Niveau estimé " + report.audio.averageLevel + "/100, périodes calmes " + report.audio.silencePercent + "%" : "Non disponible"
+      });
+      setVideoAiAnswer(text);
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : (lang === "fr" ? "Échec de l’analyse IA." : "AI analysis failed."));
     } finally { setAiBusy(false); }
   };
   const saveSettings = () => {
@@ -452,7 +471,7 @@ export default function Home() {
       <div className="panel"><div className="field"><label>{t.platform}</label><div className="choices">{["TikTok", "Instagram Reels", "YouTube Shorts"].map(p => <button key={p} onClick={() => setPlatform(p)} className={platform === p ? "selected" : ""}>{p}</button>)}</div></div>
         <div className="field"><label>{t.upload}</label><label className="upload"><input type="file" accept="video/mp4,video/quicktime,video/*" onChange={e => { setFile(e.target.files?.[0] || null); setReport(null); setError(""); }} /><span className="uploadicon">＋</span><strong>{file ? file.name : t.drop}</strong><small>MP4, MOV · Vidéo depuis ton appareil</small></label></div>
         <div className="field"><label>{t.goal}</label><select value={goal} onChange={e => setGoal(e.target.value)}>{t.goals.map(g => <option key={g}>{g}</option>)}</select></div>
-        <div className="field"><label>{t.transcriptTitle}</label><textarea className="transcript" rows={5} value={transcript} onChange={e => setTranscript(e.target.value)} placeholder={t.transcriptPlaceholder} /><small className="fieldhint">{t.transcriptHint}</small><button type="button" className="secondary full" disabled={!file || transcribing} onClick={transcribeVideo}>{transcribing ? (lang === "fr" ? "Transcription en cours…" : "Transcribing…") : (lang === "fr" ? "Transcrire automatiquement" : "Transcribe automatically")}</button>{transcribeError && <p className="error">{transcribeError}</p>}</div>
+        <div className="field"><label>{t.transcriptTitle}</label><textarea className="transcript" rows={5} value={transcript} onChange={e => { setTranscript(e.target.value); setVideoAiAnswer(""); }} placeholder={t.transcriptPlaceholder} /><small className="fieldhint">{t.transcriptHint}</small><button type="button" className="secondary full" disabled={!file || transcribing} onClick={transcribeVideo}>{transcribing ? (lang === "fr" ? "Transcription en cours…" : "Transcribing…") : (lang === "fr" ? "Transcrire automatiquement" : "Transcribe automatically")}</button>{transcribeError && <p className="error">{transcribeError}</p>}</div>
         <button className="primary full" disabled={!file || loading} onClick={runAnalysis}>{loading ? t.scanning : t.run} <b>↗</b></button>
         {error && <p className="error">{error}</p>}
         {report && <div className="result"><div className="resulttop"><div><div className="eyebrow">{t.result}</div><h3>{file?.name}</h3><small>{platform} · {goal}</small></div><span className="tag">LOCAL SCAN</span></div><p className="notice">{t.resultSub}</p>
@@ -460,6 +479,8 @@ export default function Home() {
           <div className="metrics"><div><b>{report.variation}/100</b><span>{t.variation}</span></div><div><b>{report.brightness}/255</b><span>{t.brightness}</span></div><div><b>{report.duration > 60 ? "> 1 min" : "≤ 1 min"}</b><span>{t.duration}</span></div></div>
           <h4>{lang === "fr" ? "Conseils basés sur les mesures" : "Measurement-based tips"}</h4><ul className="tips">{tips.map((tip, i) => <li key={i}>{tip}</li>)}</ul>
           {transcript.trim() && <><h4>{t.speechAnalysis}</h4><ul className="tips">{speechTips.map((tip, i) => <li key={`speech-${i}`}>{tip}</li>)}</ul></>}
+          {transcript.trim() && <div className="ai-video-review"><button className="primary full" disabled={aiBusy} onClick={analyzeVideoWithAI}>{aiBusy ? (lang === "fr" ? "Analyse IA en cours…" : "AI analysis running…") : (lang === "fr" ? "Analyser le contenu avec l’IA" : "Analyze content with AI")} ↗</button>{aiError && <p className="error">{aiError}</p>}</div>}
+          {videoAiAnswer && <div className="result"><div className="eyebrow">{lang === "fr" ? "ANALYSE ÉDITORIALE IA" : "AI CONTENT REVIEW"}</div><h3>{lang === "fr" ? "Diagnostic du message" : "Message diagnosis"}</h3><pre style={{whiteSpace:"pre-wrap",fontFamily:"inherit",lineHeight:1.8}}>{videoAiAnswer}</pre><small>{lang === "fr" ? "Cette analyse porte sur la transcription et les mesures indiquées. L’IA ne visionne pas les images et n’écoute pas la piste audio." : "This review uses the transcript and listed measurements. The AI does not view frames or listen to the audio track."}</small></div>}
           <h4>{t.audioTitle}</h4>
           {report.audio ? <><div className="metrics"><div><b>{report.audio.averageLevel}/100</b><span>{lang === "fr" ? "Niveau moyen estimé" : "Estimated average level"}</span></div><div><b>{report.audio.silencePercent}%</b><span>{lang === "fr" ? "Passages très calmes" : "Very quiet sections"}</span></div></div><small>{t.audioNote}</small></> : <p>{t.audioUnavailable}</p>}
           <h4>{t.frames}</h4><p>{t.preview} · {report.sampledFrames}</p><div className="framepreviews">{report.framePreviews.map((src, i) => <img key={i} src={src} alt={lang === "fr" ? `Image échantillonnée ${i + 1}` : `Sampled frame ${i + 1}`} />)}</div>
