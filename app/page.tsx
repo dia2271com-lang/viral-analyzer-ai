@@ -135,6 +135,7 @@ async function inspectVideo(file: File): Promise<VideoReport> {
 
 export default function Home() {
   const [lang, setLang] = useState<Lang>("fr");
+  const [activeTab, setActiveTab] = useState("dashboard");
   const [platform, setPlatform] = useState("TikTok");
   const [file, setFile] = useState<File | null>(null);
   const [transcript, setTranscript] = useState("");
@@ -237,10 +238,35 @@ export default function Home() {
     report.audio && report.audio.averageLevel < 8 ? t.audioQuiet : "",
     report.audio && report.audio.silencePercent > 45 ? t.audioSilence : ""
   ].filter(Boolean) : [];
-  return <main>
-    <nav className="nav"><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><div className="navright"><span className="status"><i/> AI STUDIO</span><button className="lang" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "🇬🇧 EN" : "🇫🇷 FR"}</button></div></nav>
-    <section className="hero"><div className="eyebrow"><span/> {t.badge}</div><h1>{t.title.split(" ").slice(0, -1).join(" ")} <em>{t.title.split(" ").slice(-1)}</em></h1><p>{t.sub}</p><a className="primary" href="#analyzer">{t.analyze} <b>↗</b></a><div className="platforms"><span>SUPPORTED PLATFORMS</span><b>TikTok</b><b>Instagram Reels</b><b>YouTube Shorts</b></div></section>
-    <section id="analyzer" className="workspace"><div className="sectionhead"><div><div className="eyebrow">01 / ANALYSE</div><h2>{t.analyze}</h2></div><span className="tag">BETA</span></div>
+  const menu = [
+    { id: "dashboard", fr: "Vue d’ensemble", en: "Dashboard", icon: "▦" },
+    { id: "profile", fr: "Analyse de profil", en: "Profile analysis", icon: "◎" },
+    { id: "video", fr: "Analyse vidéo", en: "Video analysis", icon: "▷" },
+    { id: "ideas", fr: "Idées de contenu", en: "Content ideas", icon: "✳" },
+    { id: "scripts", fr: "Générateur de scripts", en: "Script generator", icon: "▤" },
+    { id: "coach", fr: "Coach IA", en: "AI coach", icon: "✧" },
+    { id: "history", fr: "Mes analyses", en: "My analyses", icon: "◷" },
+    { id: "settings", fr: "Paramètres", en: "Settings", icon: "⚙" },
+  ];
+  const tabTitle = menu.find(item => item.id === activeTab)?.[lang] || menu[0][lang];
+  const comingSoon = lang === "fr" ? "Cette fonctionnalité arrive dans une prochaine mise à jour." : "This feature is coming in a future update.";
+  return <main className="app-shell">
+    <nav className="nav"><a className="brand" href="#" onClick={() => setActiveTab("dashboard")}><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><div className="navright"><span className="status"><i/> AI STUDIO</span><button className="lang" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "🇬🇧 EN" : "🇫🇷 FR"}</button></div></nav>
+    <div className="dashboard-layout">
+      <aside className="sidebar">
+        <div className="side-label">{lang === "fr" ? "ESPACE CRÉATEUR" : "CREATOR SPACE"}</div>
+        {menu.map(item => <button key={item.id} className={activeTab === item.id ? "side-link active" : "side-link"} onClick={() => setActiveTab(item.id)}><span>{item.icon}</span>{item[lang]}</button>)}
+        <div className="sidebar-bottom"><span className="online-dot"/><span>{lang === "fr" ? "Studio prêt à évoluer" : "Studio ready to grow"}</span></div>
+      </aside>
+      <div className="main-content">
+        {activeTab === "dashboard" && <section className="dashboard-home">
+          <div className="welcome-row"><div><div className="eyebrow">{lang === "fr" ? "TON ESPACE DE CRÉATION" : "YOUR CREATOR WORKSPACE"}</div><h1>{lang === "fr" ? "Bienvenue dans ton studio." : "Welcome to your studio."}</h1><p>{lang === "fr" ? "Analyse tes contenus, comprends ton audience et prépare tes prochaines vidéos." : "Analyze your content, understand your audience and plan your next videos."}</p></div><div className="welcome-mark">V<span>AI</span></div></div>
+          <div className="dashboard-callout"><div><span className="callout-kicker">{lang === "fr" ? "COMMENCE ICI" : "GET STARTED"}</span><h2>{lang === "fr" ? "Prêt à faire progresser tes vidéos ?" : "Ready to improve your videos?"}</h2><p>{lang === "fr" ? "Importe une vidéo pour obtenir un premier diagnostic technique." : "Upload a video to get your first technical review."}</p></div><button className="primary" onClick={() => setActiveTab("video")}>{lang === "fr" ? "Analyser une vidéo" : "Analyze a video"} <b>↗</b></button></div>
+          <div className="dashboard-stats"><article><span>{lang === "fr" ? "ANALYSES ENREGISTRÉES" : "SAVED ANALYSES"}</span><strong>{history.length}</strong><small>{lang === "fr" ? "Sur cet appareil" : "On this device"}</small></article><article><span>{lang === "fr" ? "PLATEFORMES" : "PLATFORMS"}</span><strong>03</strong><small>TikTok · Reels · Shorts</small></article><article><span>{lang === "fr" ? "LANGUES" : "LANGUAGES"}</span><strong>02</strong><small>Français · English</small></article></div>
+          <div className="dashboard-section-head"><div><div className="eyebrow">WORKSPACE</div><h2>{lang === "fr" ? "Tous tes outils" : "Your creator tools"}</h2></div></div>
+          <div className="tool-grid">{menu.filter(item => item.id !== "dashboard" && item.id !== "settings").map(item => <button key={item.id} className="tool-card" onClick={() => setActiveTab(item.id)}><span className="tool-icon">{item.icon}</span><strong>{item[lang]}</strong><small>{item.id === "video" ? (lang === "fr" ? "Étudie le format, le rythme et le signal audio." : "Review format, pacing and audio signal.") : item.id === "profile" ? (lang === "fr" ? "Prépare l’analyse de ton compte créateur." : "Get ready to review your creator account.") : item.id === "ideas" ? (lang === "fr" ? "Trouve des sujets adaptés à ton audience." : "Find topics suited to your audience.") : item.id === "scripts" ? (lang === "fr" ? "Structure tes prochaines vidéos." : "Structure your next videos.") : item.id === "coach" ? (lang === "fr" ? "Obtiens des conseils pour progresser." : "Get guidance to improve.") : (lang === "fr" ? "Retrouve tes diagnostics précédents." : "Review your previous reports.")}</small><b>↗</b></button>)}</div>
+        </section>}
+        {activeTab === "video" &&     <section id="analyzer" className="workspace"><div className="sectionhead"><div><div className="eyebrow">01 / ANALYSE</div><h2>{t.analyze}</h2></div><span className="tag">BETA</span></div>
       <div className="panel"><div className="field"><label>{t.platform}</label><div className="choices">{["TikTok", "Instagram Reels", "YouTube Shorts"].map(p => <button key={p} onClick={() => setPlatform(p)} className={platform === p ? "selected" : ""}>{p}</button>)}</div></div>
         <div className="field"><label>{t.upload}</label><label className="upload"><input type="file" accept="video/mp4,video/quicktime,video/*" onChange={e => { setFile(e.target.files?.[0] || null); setReport(null); setError(""); }} /><span className="uploadicon">＋</span><strong>{file ? file.name : t.drop}</strong><small>MP4, MOV · Vidéo depuis ton appareil</small></label></div>
         <div className="field"><label>{t.goal}</label><select value={goal} onChange={e => setGoal(e.target.value)}>{t.goals.map(g => <option key={g}>{g}</option>)}</select></div>
@@ -259,8 +285,12 @@ export default function Home() {
           <small>* Les changements visuels sont des estimations calculées à partir des images échantillonnées, pas une mesure exacte du rythme de montage.</small>
         </div>}
       </div><p className="disclaimer">{t.note}</p>
-    </section>
-    <section className="features"><div className="eyebrow">02 / INSIGHTS</div><h2>{t.features}</h2><div className="featuregrid"><article><span>◉</span><h3>{t.f1}</h3><p>Comprends si les premières secondes donnent envie de rester.</p></article><article><span>⌁</span><h3>{t.f2}</h3><p>Repère les longueurs et les changements de rythme.</p></article><article><span>✳</span><h3>{t.f3}</h3><p>Reçois des pistes concrètes adaptées à ton objectif.</p></article><article><span>↗</span><h3>{t.f4}</h3><p>Prépare des idées de titres, descriptions et hashtags.</p></article></div></section>
-    <section className="history"><div><div className="eyebrow">03 / ARCHIVES</div><h2>{t.history}</h2></div>{history.length === 0 ? <p>{t.empty}</p> : <div className="historylist">{history.map(item => <article className="historyitem" key={item.id}><div><strong>{item.name}</strong><small>{item.platform} · {item.goal}</small></div><div><b>{formatTime(item.duration)}</b><small>{new Date(item.date).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</small></div></article>)}</div>}</section><footer><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><span>© 2026 · Built for creators</span></footer>
+    </section>}
+        {activeTab === "history" && <section className="content-page"><div className="eyebrow">ARCHIVES / 07</div><h1>{t.history}</h1><p>{lang === "fr" ? "Retrouve les diagnostics réalisés sur cet appareil." : "Review reports saved on this device."}</p>{history.length === 0 ? <div className="empty-state"><span>◷</span><strong>{lang === "fr" ? "Aucune analyse enregistrée" : "No saved analyses yet"}</strong><small>{lang === "fr" ? "Lance une analyse vidéo pour la retrouver ici." : "Run a video analysis and it will appear here."}</small><button className="primary" onClick={() => setActiveTab("video")}>{lang === "fr" ? "Analyser une vidéo" : "Analyze a video"} ↗</button></div> : <div className="historylist">{history.map(item => <article className="historyitem" key={item.id}><div><strong>{item.name}</strong><small>{item.platform} · {item.goal}</small></div><div><b>{formatTime(item.duration)}</b><small>{new Date(item.date).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</small></div></article>)}</div>}</section>}
+        {activeTab !== "dashboard" && activeTab !== "video" && activeTab !== "history" && <section className="content-page"><div className="eyebrow">VIRAL ANALYZER AI / {String(menu.findIndex(item => item.id === activeTab)+1).padStart(2,"0")}</div><h1>{tabTitle}</h1><p>{comingSoon}</p><div className="coming-card"><div className="coming-icon">{menu.find(item => item.id === activeTab)?.icon}</div><h2>{lang === "fr" ? "Un nouvel outil arrive" : "A new tool is on the way"}</h2><p>{activeTab === "profile" ? (lang === "fr" ? "Connexion sécurisée aux comptes et analyse des données disponibles." : "Secure account connection and analysis of available data.") : activeTab === "ideas" ? (lang === "fr" ? "Des idées basées sur ton thème, ton public et tes objectifs." : "Ideas based on your niche, audience and goals.") : activeTab === "scripts" ? (lang === "fr" ? "Des scripts personnalisés avec accroche, déroulement et conclusion." : "Custom scripts with a hook, story and ending.") : activeTab === "coach" ? (lang === "fr" ? "Un accompagnement clair avec des recommandations concrètes." : "Clear guidance with practical recommendations.") : (lang === "fr" ? "Préférences de langue et de compte." : "Language and account preferences.")}</p><span className="coming-badge">{lang === "fr" ? "EN PRÉPARATION" : "COMING SOON"}</span></div></section>}
+        <footer><a className="brand" href="#" onClick={() => setActiveTab("dashboard")}><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><span>© 2026 · Built for creators</span></footer>
+      </div>
+    </div>
   </main>;
+}
 }
