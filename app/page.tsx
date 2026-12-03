@@ -154,6 +154,21 @@ export default function Home() {
   const [profilePosts, setProfilePosts] = useState("3");
   const [profileGoal, setProfileGoal] = useState("Développer mon audience");
   const [profileDone, setProfileDone] = useState(false);
+  const [scriptTopic, setScriptTopic] = useState("");
+  const [scriptAudience, setScriptAudience] = useState("");
+  const [scriptTone, setScriptTone] = useState("Inspirant");
+  const [scriptLength, setScriptLength] = useState("30 secondes");
+  const [scriptGenerated, setScriptGenerated] = useState("");
+  const createScript = () => {
+    const topic = scriptTopic.trim();
+    const audience = scriptAudience.trim() || (lang === "fr" ? "les personnes intéressées par ce sujet" : "people interested in this topic");
+    const fr = lang === "fr";
+    const hook = scriptTone === "Humoristique" ? (fr ? `« Tu fais encore cette erreur avec ${topic} ? »` : `“Are you still making this ${topic} mistake?”`) : scriptTone === "Direct" ? (fr ? `« Voici ce que tu dois savoir sur ${topic}. »` : `“Here is what you need to know about ${topic}.”`) : (fr ? `« Et si tu pouvais mieux comprendre ${topic} dès aujourd’hui ? »` : `“What if you could understand ${topic} better starting today?”`);
+    const lines = fr
+      ? [`TITRE : ${topic} — ce qu’il faut retenir`, `ACCROCHE (0–3 s) : ${hook}`, `DÉROULEMENT :`, `1. Présente le problème ou la question que rencontre ${audience}.`, `2. Explique une idée principale sur ${topic} avec un exemple concret.`, `3. Donne un conseil simple que le public peut appliquer.`, `CONCLUSION : Résume l’idée en une phrase mémorable.`, `APPEL À L’ACTION : « Dis-moi en commentaire ce que tu en penses et abonne-toi pour la suite. »`, `CONSEIL DE TOURNAGE : parle naturellement, montre un exemple à l’écran et change de plan au moment de l’exemple.`, `FORMAT : ${scriptLength} · Ton : ${scriptTone}`]
+      : [`TITLE: ${topic} — what you should know`, `HOOK (0–3 sec): ${hook}`, `BODY:`, `1. Introduce a problem or question your audience (${audience}) faces.`, `2. Explain one key idea about ${topic} with a concrete example.`, `3. Give viewers one simple tip they can apply.`, `ENDING: Sum up the main idea in one memorable sentence.`, `CALL TO ACTION: “Tell me what you think in the comments and follow for more.”`, `FILMING TIP: speak naturally, show an example on screen and change the shot when presenting it.`, `LENGTH: ${scriptLength} · Tone: ${scriptTone}`];
+    setScriptGenerated(lines.join("\\n"));
+  };
   useEffect(() => {
     try {
       const saved = localStorage.getItem("viral-analyzer-history-v1");
@@ -310,6 +325,25 @@ export default function Home() {
             </ul>
           </div>}
         </section>}
+        {activeTab === "scripts" && <section className="content-page">
+          <div className="eyebrow">CREATION / 05</div>
+          <h1>{lang === "fr" ? "Générateur de scripts" : "Script generator"}</h1>
+          <p>{lang === "fr" ? "Construis un script court avec une accroche, un déroulement clair et une conclusion. Tu gardes le contrôle de ton idée." : "Build a short script with a hook, clear structure and ending. Your idea stays in your hands."}</p>
+          <div className="panel">
+            <div className="field"><label>{lang === "fr" ? "Sujet de ta vidéo" : "Video topic"}</label><textarea className="transcript" rows={3} value={scriptTopic} onChange={e => { setScriptTopic(e.target.value); setScriptGenerated(""); }} placeholder={lang === "fr" ? "Décris précisément le sujet ou l’histoire que tu veux raconter…" : "Describe the topic or story you want to tell…"} /></div>
+            <div className="field"><label>{lang === "fr" ? "Public visé (facultatif)" : "Target audience (optional)"}</label><input value={scriptAudience} onChange={e => setScriptAudience(e.target.value)} placeholder={lang === "fr" ? "Ex. jeunes créateurs débutants" : "e.g. beginner creators"} /></div>
+            <div className="metrics">
+              <div className="field"><label>{lang === "fr" ? "Ton" : "Tone"}</label><select value={scriptTone} onChange={e => setScriptTone(e.target.value)}><option>Inspirant</option><option>Direct</option><option>Humoristique</option></select></div>
+              <div className="field"><label>{lang === "fr" ? "Durée visée" : "Target length"}</label><select value={scriptLength} onChange={e => setScriptLength(e.target.value)}><option>15 secondes</option><option>30 secondes</option><option>60 secondes</option><option>Plus d’une minute</option></select></div>
+            </div>
+            <button className="primary full" disabled={!scriptTopic.trim()} onClick={createScript}>{lang === "fr" ? "Créer mon script" : "Generate my script"} ↗</button>
+          </div>
+          {scriptGenerated && <div className="result">
+            <div className="resulttop"><div><div className="eyebrow">{lang === "fr" ? "TON SCRIPT" : "YOUR SCRIPT"}</div><h3>{lang === "fr" ? "Prêt à personnaliser" : "Ready to customize"}</h3></div><button className="secondary" onClick={() => { if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(scriptGenerated); }}>{lang === "fr" ? "Copier le script" : "Copy script"}</button></div>
+            <pre style={{whiteSpace:"pre-wrap",fontFamily:"inherit",lineHeight:1.7,marginTop:16}}>{scriptGenerated}</pre>
+            <small>{lang === "fr" ? "Modèle de rédaction local : relis et adapte les exemples à ton histoire avant de filmer." : "Local writing template: review and adapt the examples to your story before filming."}</small>
+          </div>}
+        </section>}
         {activeTab === "video" &&     <section id="analyzer" className="workspace"><div className="sectionhead"><div><div className="eyebrow">01 / ANALYSE</div><h2>{t.analyze}</h2></div><span className="tag">BETA</span></div>
       <div className="panel"><div className="field"><label>{t.platform}</label><div className="choices">{["TikTok", "Instagram Reels", "YouTube Shorts"].map(p => <button key={p} onClick={() => setPlatform(p)} className={platform === p ? "selected" : ""}>{p}</button>)}</div></div>
         <div className="field"><label>{t.upload}</label><label className="upload"><input type="file" accept="video/mp4,video/quicktime,video/*" onChange={e => { setFile(e.target.files?.[0] || null); setReport(null); setError(""); }} /><span className="uploadicon">＋</span><strong>{file ? file.name : t.drop}</strong><small>MP4, MOV · Vidéo depuis ton appareil</small></label></div>
@@ -331,7 +365,7 @@ export default function Home() {
       </div><p className="disclaimer">{t.note}</p>
     </section>}
         {activeTab === "history" && <section className="content-page"><div className="eyebrow">ARCHIVES / 07</div><h1>{t.history}</h1><p>{lang === "fr" ? "Retrouve les diagnostics réalisés sur cet appareil." : "Review reports saved on this device."}</p>{history.length === 0 ? <div className="empty-state"><span>◷</span><strong>{lang === "fr" ? "Aucune analyse enregistrée" : "No saved analyses yet"}</strong><small>{lang === "fr" ? "Lance une analyse vidéo pour la retrouver ici." : "Run a video analysis and it will appear here."}</small><button className="primary" onClick={() => setActiveTab("video")}>{lang === "fr" ? "Analyser une vidéo" : "Analyze a video"} ↗</button></div> : <div className="historylist">{history.map(item => <article className="historyitem" key={item.id}><div><strong>{item.name}</strong><small>{item.platform} · {item.goal}</small></div><div><b>{formatTime(item.duration)}</b><small>{new Date(item.date).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</small></div></article>)}</div>}</section>}
-        {activeTab !== "dashboard" && activeTab !== "video" && activeTab !== "history" && activeTab !== "profile" && <section className="content-page"><div className="eyebrow">VIRAL ANALYZER AI / {String(menu.findIndex(item => item.id === activeTab)+1).padStart(2,"0")}</div><h1>{tabTitle}</h1><p>{comingSoon}</p><div className="coming-card"><div className="coming-icon">{menu.find(item => item.id === activeTab)?.icon}</div><h2>{lang === "fr" ? "Un nouvel outil arrive" : "A new tool is on the way"}</h2><p>{activeTab === "profile" ? (lang === "fr" ? "Connexion sécurisée aux comptes et analyse des données disponibles." : "Secure account connection and analysis of available data.") : activeTab === "ideas" ? (lang === "fr" ? "Des idées basées sur ton thème, ton public et tes objectifs." : "Ideas based on your niche, audience and goals.") : activeTab === "scripts" ? (lang === "fr" ? "Des scripts personnalisés avec accroche, déroulement et conclusion." : "Custom scripts with a hook, story and ending.") : activeTab === "coach" ? (lang === "fr" ? "Un accompagnement clair avec des recommandations concrètes." : "Clear guidance with practical recommendations.") : (lang === "fr" ? "Préférences de langue et de compte." : "Language and account preferences.")}</p><span className="coming-badge">{lang === "fr" ? "EN PRÉPARATION" : "COMING SOON"}</span></div></section>}
+        {activeTab !== "dashboard" && activeTab !== "video" && activeTab !== "history" && activeTab !== "profile" && activeTab !== "scripts" && <section className="content-page"><div className="eyebrow">VIRAL ANALYZER AI / {String(menu.findIndex(item => item.id === activeTab)+1).padStart(2,"0")}</div><h1>{tabTitle}</h1><p>{comingSoon}</p><div className="coming-card"><div className="coming-icon">{menu.find(item => item.id === activeTab)?.icon}</div><h2>{lang === "fr" ? "Un nouvel outil arrive" : "A new tool is on the way"}</h2><p>{activeTab === "profile" ? (lang === "fr" ? "Connexion sécurisée aux comptes et analyse des données disponibles." : "Secure account connection and analysis of available data.") : activeTab === "ideas" ? (lang === "fr" ? "Des idées basées sur ton thème, ton public et tes objectifs." : "Ideas based on your niche, audience and goals.") : activeTab === "scripts" ? (lang === "fr" ? "Des scripts personnalisés avec accroche, déroulement et conclusion." : "Custom scripts with a hook, story and ending.") : activeTab === "coach" ? (lang === "fr" ? "Un accompagnement clair avec des recommandations concrètes." : "Clear guidance with practical recommendations.") : (lang === "fr" ? "Préférences de langue et de compte." : "Language and account preferences.")}</p><span className="coming-badge">{lang === "fr" ? "EN PRÉPARATION" : "COMING SOON"}</span></div></section>}
         <footer><a className="brand" href="#" onClick={() => setActiveTab("dashboard")}><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><span>© 2026 · Built for creators</span></footer>
       </div>
     </div>
