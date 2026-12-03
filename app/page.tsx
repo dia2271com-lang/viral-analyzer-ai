@@ -298,6 +298,60 @@ export default function Home() {
     features: "Everything you need to improve", f1: "Hook analysis", f2: "Pacing & editing", f3: "Personalized advice", f4: "Titles & hashtags",
     note: "This first analysis measures visual and technical properties. AI content understanding will be added next.", history: "My analyses", empty: "History will be added in a later step.", error: "Could not read this video. Try an MP4 or MOV file."
   }, [lang]);
+  const extractAudioForTranscription = async (videoFile: File): Promise<File> => {
+    if (typeof MediaRecorder === "undefined") {
+      throw new Error(lang === "fr" ? "Ton navigateur ne permet pas l’extraction audio automatique. Colle la transcription manuellement." : "Your browser cannot extract audio automatically. Paste the transcript manually.");
+    }
+    const AudioContextClass = window.AudioContext;
+    if (!AudioContextClass) throw new Error(lang === "fr" ? "L’extraction audio n’est pas disponible sur ce navigateur." : "Audio extraction is unavailable in this browser.");
+    const audioContext = new AudioContextClass();
+    const video = document.createElement("video");
+    const objectUrl = URL.createObjectURL(videoFile);
+    video.preload = "auto";
+    video.playsInline = true;
+    video.muted = false;
+    video.src = objectUrl;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error(lang === "fr" ? "Impossible de lire cette vidéo sur cet appareil." : "This video cannot be read on this device."));
+      });
+      if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error(lang === "fr" ? "Durée de vidéo invalide." : "Invalid video duration.");
+      if (video.duration > 180) throw new Error(lang === "fr" ? "Pour la transcription automatique sur iPhone, utilise une vidéo de 3 minutes maximum." : "For automatic transcription on iPhone, use a video no longer than 3 minutes.");
+      const source = audioContext.createMediaElementSource(video);
+      const destination = audioContext.createMediaStreamDestination();
+      source.connect(destination);
+      const preferredType = ["audio/mp4", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = preferredType ? new MediaRecorder(destination.stream, { mimeType: preferredType }) : new MediaRecorder(destination.stream);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = event => { if (event.data.size > 0) chunks.push(event.data); };
+      const finished = new Promise<Blob>((resolve, reject) => {
+        recorder.onerror = () => reject(new Error(lang === "fr" ? "Échec de la capture audio. Essaie une autre vidéo." : "Audio capture failed. Try another video."));
+        recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || preferredType || "audio/mp4" }));
+      });
+      await audioContext.resume();
+      recorder.start(1000);
+      await video.play();
+      await new Promise<void>((resolve, reject) => {
+        video.onended = () => resolve();
+        video.onerror = () => reject(new Error(lang === "fr" ? "La lecture de la vidéo a échoué." : "Video playback failed."));
+      });
+      recorder.stop();
+      const audioBlob = await finished;
+      if (!audioBlob.size) throw new Error(lang === "fr" ? "Aucune piste audio exploitable n’a été trouvée." : "No usable audio track was found.");
+      if (audioBlob.size > 25 * 1024 * 1024) throw new Error(lang === "fr" ? "La piste audio extraite dépasse 25 Mo." : "The extracted audio track exceeds 25 MB.");
+      const type = audioBlob.type || "audio/mp4";
+      const extension = type.includes("webm") ? "webm" : "m4a";
+      return new File([audioBlob], "viral-analyzer-audio." + extension, { type });
+    } finally {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(objectUrl);
+      if (audioContext.state !== "closed") await audioContext.close().catch(() => {});
+    }
+  };
+
   const transcribeVideo = async () => {
     if (!file) return;
     if (file.size > 25 * 1024 * 1024) {
@@ -307,10 +361,11 @@ export default function Home() {
     setTranscribing(true);
     setTranscribeError("");
     try {
+      const audioFile = await extractAudioForTranscription(file);
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", audioFile, audioFile.name);
       const response = await fetch("/api/transcribe", { method: "POST", body });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Transcription failed.");
       setTranscript(data.text || "");
     } catch (e) {
