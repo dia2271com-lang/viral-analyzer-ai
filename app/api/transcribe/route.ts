@@ -18,9 +18,10 @@ export async function POST(request: NextRequest) {
     if (file.size > 25 * 1024 * 1024) {
       return NextResponse.json({ error: "Fichier trop volumineux : limite de 25 Mo pour la transcription." }, { status: 413 });
     }
-    const allowed = ["video/mp4", "video/quicktime", "video/webm", "audio/mpeg", "audio/mp4", "audio/wav", "audio/webm", "audio/x-m4a"];
-    if (file.type && !allowed.includes(file.type)) {
-      return NextResponse.json({ error: "Format non pris en charge. Essaie MP4, MOV ou WEBM." }, { status: 415 });
+    const allowed = ["audio/mpeg", "audio/mp4", "audio/wav", "audio/webm", "audio/x-m4a", "audio/aac", "audio/ogg"];
+    const mimeType = (file.type || "").split(";")[0].trim().toLowerCase();
+    if (mimeType && !allowed.includes(mimeType)) {
+      return NextResponse.json({ error: "Format audio non pris en charge. Réessaie avec une vidéo contenant une piste audio compatible." }, { status: 415 });
     }
 
     const groqForm = new FormData();
