@@ -141,6 +141,8 @@ export default function Home() {
   const [goal, setGoal] = useState("Plus de rétention");
   const [report, setReport] = useState<VideoReport | null>(null);
   const [loading, setLoading] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [transcribeError, setTranscribeError] = useState("");
   const [error, setError] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   useEffect(() => {
@@ -153,7 +155,7 @@ export default function Home() {
     badge: "TON COACH VIDÉO IA", title: "Fais grandir tes vidéos.", sub: "Analyse tes vidéos courtes et découvre comment capter l’attention, garder ton audience et améliorer tes contenus.",
     analyze: "Analyser ma vidéo", platform: "Plateforme", upload: "Importer une vidéo", drop: "Choisis une vidéo depuis ton iPhone ou ton ordinateur", goal: "Mon objectif",
     goals: ["Plus de rétention", "Plus d’interactions", "Améliorer le hook", "Optimiser le montage"], run: "Lancer l’analyse", scanning: "Analyse technique en cours…",
-    transcriptTitle: "Dialogues / texte prononcé (facultatif)", transcriptPlaceholder: "Colle ici les paroles de ta vidéo…", transcriptHint: "Tu peux copier les sous-titres ou écrire ce qui est dit. La transcription automatique n’est pas encore disponible.", speechAnalysis: "Analyse du message", hookMissing: "L’accroche n’est pas clairement identifiable au début du texte. Essaie une question ou une phrase qui suscite la curiosité.", hookPresent: "Une accroche possible est présente au début. Vérifie qu’elle donne envie de connaître la suite.", questionMissing: "Aucune question directe au public détectée. Une question pertinente peut encourager les commentaires.", questionPresent: "Une question au public est présente : assure-toi qu’elle est facile à comprendre.", actionMissing: "Aucun appel à l’action évident détecté. Termine par une invitation précise à commenter, s’abonner ou partager.", actionPresent: "Un appel à l’action semble présent. Garde-le naturel et précis.", textShort: "Le texte est très court. Vérifie que le contexte est suffisant pour comprendre le message.", textLong: "Le texte est dense. Simplifie les phrases et supprime les répétitions." ,
+    transcriptTitle: "Dialogues / texte prononcé (facultatif)", transcriptPlaceholder: "Colle ici les paroles de ta vidéo…", transcriptHint: "La transcription automatique est disponible pour les vidéos compatibles de 25 Mo maximum.", speechAnalysis: "Analyse du message", hookMissing: "L’accroche n’est pas clairement identifiable au début du texte. Essaie une question ou une phrase qui suscite la curiosité.", hookPresent: "Une accroche possible est présente au début. Vérifie qu’elle donne envie de connaître la suite.", questionMissing: "Aucune question directe au public détectée. Une question pertinente peut encourager les commentaires.", questionPresent: "Une question au public est présente : assure-toi qu’elle est facile à comprendre.", actionMissing: "Aucun appel à l’action évident détecté. Termine par une invitation précise à commenter, s’abonner ou partager.", actionPresent: "Un appel à l’action semble présent. Garde-le naturel et précis.", textShort: "Le texte est très court. Vérifie que le contexte est suffisant pour comprendre le message.", textLong: "Le texte est dense. Simplifie les phrases et supprime les répétitions." ,
     result: "Analyse vidéo réelle", resultSub: "Mesures calculées directement à partir de ton fichier. Aucun score de vues n’est inventé.",
     duration: "Durée", format: "Format", resolution: "Résolution", variation: "Changements visuels", brightness: "Luminosité moyenne",
     vertical: "Format vertical adapté aux vidéos courtes.", horizontal: "Vidéo horizontale : envisage un recadrage vertical pour les Shorts/Reels/TikTok.", square: "Format carré : vérifie le cadrage dans le fil mobile.",
@@ -166,7 +168,7 @@ export default function Home() {
     badge: "YOUR AI VIDEO COACH", title: "Make your videos grow.", sub: "Analyze short-form videos and learn how to capture attention, keep viewers watching, and improve your content.",
     analyze: "Analyze my video", platform: "Platform", upload: "Upload a video", drop: "Choose a video from your iPhone or computer", goal: "My goal",
     goals: ["Improve retention", "Get more engagement", "Improve the hook", "Optimize editing"], run: "Start analysis", scanning: "Analyzing video…",
-    transcriptTitle: "Dialogue / spoken text (optional)", transcriptPlaceholder: "Paste your video transcript here…", transcriptHint: "You can paste captions or type what is said. Automatic transcription is not available yet.", speechAnalysis: "Message analysis", hookMissing: "A clear hook was not identified at the start. Try a question or a curiosity-building opening.", hookPresent: "A possible hook appears at the start. Check that it makes viewers want to continue.", questionMissing: "No direct question to the audience was detected. A relevant question may encourage comments.", questionPresent: "A question to the audience is present. Make sure it is easy to understand.", actionMissing: "No clear call to action was detected. End with a specific invitation to comment, follow, or share.", actionPresent: "A call to action seems to be present. Keep it natural and specific.", textShort: "The text is very short. Check that there is enough context to understand the message.", textLong: "The text is dense. Simplify sentences and remove repetition.",
+    transcriptTitle: "Dialogue / spoken text (optional)", transcriptPlaceholder: "Paste your video transcript here…", transcriptHint: "Automatic transcription is available for compatible videos up to 25 MB.", speechAnalysis: "Message analysis", hookMissing: "A clear hook was not identified at the start. Try a question or a curiosity-building opening.", hookPresent: "A possible hook appears at the start. Check that it makes viewers want to continue.", questionMissing: "No direct question to the audience was detected. A relevant question may encourage comments.", questionPresent: "A question to the audience is present. Make sure it is easy to understand.", actionMissing: "No clear call to action was detected. End with a specific invitation to comment, follow, or share.", actionPresent: "A call to action seems to be present. Keep it natural and specific.", textShort: "The text is very short. Check that there is enough context to understand the message.", textLong: "The text is dense. Simplify sentences and remove repetition.",
     result: "Real video inspection", resultSub: "Measurements are calculated from your file. No view score is made up.",
     duration: "Duration", format: "Format", resolution: "Resolution", variation: "Visual changes", brightness: "Average brightness",
     vertical: "Vertical format is suitable for short-form platforms.", horizontal: "Horizontal video: consider a vertical crop for Shorts/Reels/TikTok.", square: "Square format: check how it appears in a mobile feed.",
@@ -176,6 +178,27 @@ export default function Home() {
     features: "Everything you need to improve", f1: "Hook analysis", f2: "Pacing & editing", f3: "Personalized advice", f4: "Titles & hashtags",
     note: "This first analysis measures visual and technical properties. AI content understanding will be added next.", history: "My analyses", empty: "History will be added in a later step.", error: "Could not read this video. Try an MP4 or MOV file."
   }, [lang]);
+  const transcribeVideo = async () => {
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setTranscribeError(lang === "fr" ? "La vidéo dépasse la limite de 25 Mo." : "The video exceeds the 25 MB limit.");
+      return;
+    }
+    setTranscribing(true);
+    setTranscribeError("");
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch("/api/transcribe", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Transcription failed.");
+      setTranscript(data.text || "");
+    } catch (e) {
+      setTranscribeError(e instanceof Error ? e.message : (lang === "fr" ? "Échec de la transcription." : "Transcription failed."));
+    } finally {
+      setTranscribing(false);
+    }
+  };
   const runAnalysis = async () => {
     if (!file) return;
     setLoading(true); setError(""); setReport(null);
@@ -221,7 +244,7 @@ export default function Home() {
       <div className="panel"><div className="field"><label>{t.platform}</label><div className="choices">{["TikTok", "Instagram Reels", "YouTube Shorts"].map(p => <button key={p} onClick={() => setPlatform(p)} className={platform === p ? "selected" : ""}>{p}</button>)}</div></div>
         <div className="field"><label>{t.upload}</label><label className="upload"><input type="file" accept="video/mp4,video/quicktime,video/*" onChange={e => { setFile(e.target.files?.[0] || null); setReport(null); setError(""); }} /><span className="uploadicon">＋</span><strong>{file ? file.name : t.drop}</strong><small>MP4, MOV · Vidéo depuis ton appareil</small></label></div>
         <div className="field"><label>{t.goal}</label><select value={goal} onChange={e => setGoal(e.target.value)}>{t.goals.map(g => <option key={g}>{g}</option>)}</select></div>
-        <div className="field"><label>{t.transcriptTitle}</label><textarea className="transcript" rows={5} value={transcript} onChange={e => setTranscript(e.target.value)} placeholder={t.transcriptPlaceholder} /><small className="fieldhint">{t.transcriptHint}</small></div>
+        <div className="field"><label>{t.transcriptTitle}</label><textarea className="transcript" rows={5} value={transcript} onChange={e => setTranscript(e.target.value)} placeholder={t.transcriptPlaceholder} /><small className="fieldhint">{t.transcriptHint}</small><button type="button" className="secondary full" disabled={!file || transcribing} onClick={transcribeVideo}>{transcribing ? (lang === "fr" ? "Transcription en cours…" : "Transcribing…") : (lang === "fr" ? "Transcrire automatiquement" : "Transcribe automatically")}</button>{transcribeError && <p className="error">{transcribeError}</p>}</div>
         <button className="primary full" disabled={!file || loading} onClick={runAnalysis}>{loading ? t.scanning : t.run} <b>↗</b></button>
         {error && <p className="error">{error}</p>}
         {report && <div className="result"><div className="resulttop"><div><div className="eyebrow">{t.result}</div><h3>{file?.name}</h3><small>{platform} · {goal}</small></div><span className="tag">LOCAL SCAN</span></div><p className="notice">{t.resultSub}</p>
