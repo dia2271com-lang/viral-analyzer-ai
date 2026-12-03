@@ -1,8 +1,9 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Lang = "fr" | "en";
 type AudioReport = { averageLevel: number; silencePercent: number; };
+type HistoryEntry = { id: string; name: string; platform: string; goal: string; duration: number; date: string; variation: number; brightness: number; };
 type VideoReport = {
   audio: AudioReport | null;
   duration: number;
@@ -140,6 +141,13 @@ export default function Home() {
   const [report, setReport] = useState<VideoReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("viral-analyzer-history-v1");
+      if (saved) setHistory(JSON.parse(saved) as HistoryEntry[]);
+    } catch { setHistory([]); }
+  }, []);
   const t = useMemo(() => lang === "fr" ? {
     badge: "TON COACH VIDÉO IA", title: "Fais grandir tes vidéos.", sub: "Analyse tes vidéos courtes et découvre comment capter l’attention, garder ton audience et améliorer tes contenus.",
     analyze: "Analyser ma vidéo", platform: "Plateforme", upload: "Importer une vidéo", drop: "Choisis une vidéo depuis ton iPhone ou ton ordinateur", goal: "Mon objectif",
@@ -168,7 +176,16 @@ export default function Home() {
   const runAnalysis = async () => {
     if (!file) return;
     setLoading(true); setError(""); setReport(null);
-    try { setReport(await inspectVideo(file)); }
+    try {
+      const result = await inspectVideo(file);
+      setReport(result);
+      const entry: HistoryEntry = { id: `${Date.now()}-${file.name}`, name: file.name, platform, goal, duration: result.duration, date: new Date().toISOString(), variation: result.variation, brightness: result.brightness };
+      setHistory(previous => {
+        const next = [entry, ...previous].slice(0, 10);
+        try { localStorage.setItem("viral-analyzer-history-v1", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    }
     catch (e) { setError(e instanceof Error ? e.message : t.error); }
     finally { setLoading(false); }
   };
@@ -208,6 +225,6 @@ export default function Home() {
       </div><p className="disclaimer">{t.note}</p>
     </section>
     <section className="features"><div className="eyebrow">02 / INSIGHTS</div><h2>{t.features}</h2><div className="featuregrid"><article><span>◉</span><h3>{t.f1}</h3><p>Comprends si les premières secondes donnent envie de rester.</p></article><article><span>⌁</span><h3>{t.f2}</h3><p>Repère les longueurs et les changements de rythme.</p></article><article><span>✳</span><h3>{t.f3}</h3><p>Reçois des pistes concrètes adaptées à ton objectif.</p></article><article><span>↗</span><h3>{t.f4}</h3><p>Prépare des idées de titres, descriptions et hashtags.</p></article></div></section>
-    <section className="history"><div><div className="eyebrow">03 / ARCHIVES</div><h2>{t.history}</h2></div><p>{t.empty}</p></section><footer><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><span>© 2026 · Built for creators</span></footer>
+    <section className="history"><div><div className="eyebrow">03 / ARCHIVES</div><h2>{t.history}</h2></div>{history.length === 0 ? <p>{t.empty}</p> : <div className="historylist">{history.map(item => <article className="historyitem" key={item.id}><div><strong>{item.name}</strong><small>{item.platform} · {item.goal}</small></div><div><b>{formatTime(item.duration)}</b><small>{new Date(item.date).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</small></div></article>)}</div>}</section><footer><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><span>© 2026 · Built for creators</span></footer>
   </main>;
 }
