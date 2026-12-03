@@ -137,6 +137,7 @@ export default function Home() {
   const [lang, setLang] = useState<Lang>("fr");
   const [platform, setPlatform] = useState("TikTok");
   const [file, setFile] = useState<File | null>(null);
+  const [transcript, setTranscript] = useState("");
   const [goal, setGoal] = useState("Plus de rétention");
   const [report, setReport] = useState<VideoReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -152,6 +153,7 @@ export default function Home() {
     badge: "TON COACH VIDÉO IA", title: "Fais grandir tes vidéos.", sub: "Analyse tes vidéos courtes et découvre comment capter l’attention, garder ton audience et améliorer tes contenus.",
     analyze: "Analyser ma vidéo", platform: "Plateforme", upload: "Importer une vidéo", drop: "Choisis une vidéo depuis ton iPhone ou ton ordinateur", goal: "Mon objectif",
     goals: ["Plus de rétention", "Plus d’interactions", "Améliorer le hook", "Optimiser le montage"], run: "Lancer l’analyse", scanning: "Analyse technique en cours…",
+    transcriptTitle: "Dialogues / texte prononcé (facultatif)", transcriptPlaceholder: "Colle ici les paroles de ta vidéo…", transcriptHint: "Tu peux copier les sous-titres ou écrire ce qui est dit. La transcription automatique n’est pas encore disponible.", speechAnalysis: "Analyse du message", hookMissing: "L’accroche n’est pas clairement identifiable au début du texte. Essaie une question ou une phrase qui suscite la curiosité.", hookPresent: "Une accroche possible est présente au début. Vérifie qu’elle donne envie de connaître la suite.", questionMissing: "Aucune question directe au public détectée. Une question pertinente peut encourager les commentaires.", questionPresent: "Une question au public est présente : assure-toi qu’elle est facile à comprendre.", actionMissing: "Aucun appel à l’action évident détecté. Termine par une invitation précise à commenter, s’abonner ou partager.", actionPresent: "Un appel à l’action semble présent. Garde-le naturel et précis.", textShort: "Le texte est très court. Vérifie que le contexte est suffisant pour comprendre le message.", textLong: "Le texte est dense. Simplifie les phrases et supprime les répétitions." ,
     result: "Analyse vidéo réelle", resultSub: "Mesures calculées directement à partir de ton fichier. Aucun score de vues n’est inventé.",
     duration: "Durée", format: "Format", resolution: "Résolution", variation: "Changements visuels", brightness: "Luminosité moyenne",
     vertical: "Format vertical adapté aux vidéos courtes.", horizontal: "Vidéo horizontale : envisage un recadrage vertical pour les Shorts/Reels/TikTok.", square: "Format carré : vérifie le cadrage dans le fil mobile.",
@@ -164,6 +166,7 @@ export default function Home() {
     badge: "YOUR AI VIDEO COACH", title: "Make your videos grow.", sub: "Analyze short-form videos and learn how to capture attention, keep viewers watching, and improve your content.",
     analyze: "Analyze my video", platform: "Platform", upload: "Upload a video", drop: "Choose a video from your iPhone or computer", goal: "My goal",
     goals: ["Improve retention", "Get more engagement", "Improve the hook", "Optimize editing"], run: "Start analysis", scanning: "Analyzing video…",
+    transcriptTitle: "Dialogue / spoken text (optional)", transcriptPlaceholder: "Paste your video transcript here…", transcriptHint: "You can paste captions or type what is said. Automatic transcription is not available yet.", speechAnalysis: "Message analysis", hookMissing: "A clear hook was not identified at the start. Try a question or a curiosity-building opening.", hookPresent: "A possible hook appears at the start. Check that it makes viewers want to continue.", questionMissing: "No direct question to the audience was detected. A relevant question may encourage comments.", questionPresent: "A question to the audience is present. Make sure it is easy to understand.", actionMissing: "No clear call to action was detected. End with a specific invitation to comment, follow, or share.", actionPresent: "A call to action seems to be present. Keep it natural and specific.", textShort: "The text is very short. Check that there is enough context to understand the message.", textLong: "The text is dense. Simplify sentences and remove repetition.",
     result: "Real video inspection", resultSub: "Measurements are calculated from your file. No view score is made up.",
     duration: "Duration", format: "Format", resolution: "Resolution", variation: "Visual changes", brightness: "Average brightness",
     vertical: "Vertical format is suitable for short-form platforms.", horizontal: "Horizontal video: consider a vertical crop for Shorts/Reels/TikTok.", square: "Square format: check how it appears in a mobile feed.",
@@ -194,6 +197,14 @@ export default function Home() {
     const s = Math.floor(seconds % 60);
     return m + ":" + String(s).padStart(2, "0");
   };
+  const speechTips = transcript.trim() ? (() => {
+    const normalized = transcript.toLocaleLowerCase();
+    const words = normalized.split(/\\s+/).filter(Boolean);
+    const hasHook = /\\b(pourquoi|comment|voici|imagine|et si|saviez-vous|attends|écoute|incroyable|why|how|here is|imagine|what if|did you know|wait|listen)\\b/.test(normalized.slice(0, Math.max(180, Math.floor(normalized.length * 0.3))));
+    const hasQuestion = /[?？]/.test(transcript);
+    const hasAction = /\\b(abonne|abonnez|commente|commentez|partage|partagez|like|follow|subscribe|comment|share|dis-moi|dites-moi)\\b/.test(normalized);
+    return [hasHook ? t.hookPresent : t.hookMissing, hasQuestion ? t.questionPresent : t.questionMissing, hasAction ? t.actionPresent : t.actionMissing, words.length < 12 ? t.textShort : words.length > 180 ? t.textLong : ""].filter(Boolean);
+  })() : [];
   const tips = report ? [
     report.ratio === "vertical" ? t.vertical : report.ratio === "horizontal" ? t.horizontal : t.square,
     report.duration < 15 ? t.short : report.duration > 60 ? t.long : "",
@@ -210,12 +221,14 @@ export default function Home() {
       <div className="panel"><div className="field"><label>{t.platform}</label><div className="choices">{["TikTok", "Instagram Reels", "YouTube Shorts"].map(p => <button key={p} onClick={() => setPlatform(p)} className={platform === p ? "selected" : ""}>{p}</button>)}</div></div>
         <div className="field"><label>{t.upload}</label><label className="upload"><input type="file" accept="video/mp4,video/quicktime,video/*" onChange={e => { setFile(e.target.files?.[0] || null); setReport(null); setError(""); }} /><span className="uploadicon">＋</span><strong>{file ? file.name : t.drop}</strong><small>MP4, MOV · Vidéo depuis ton appareil</small></label></div>
         <div className="field"><label>{t.goal}</label><select value={goal} onChange={e => setGoal(e.target.value)}>{t.goals.map(g => <option key={g}>{g}</option>)}</select></div>
+        <div className="field"><label>{t.transcriptTitle}</label><textarea className="transcript" rows={5} value={transcript} onChange={e => setTranscript(e.target.value)} placeholder={t.transcriptPlaceholder} /><small className="fieldhint">{t.transcriptHint}</small></div>
         <button className="primary full" disabled={!file || loading} onClick={runAnalysis}>{loading ? t.scanning : t.run} <b>↗</b></button>
         {error && <p className="error">{error}</p>}
         {report && <div className="result"><div className="resulttop"><div><div className="eyebrow">{t.result}</div><h3>{file?.name}</h3><small>{platform} · {goal}</small></div><span className="tag">LOCAL SCAN</span></div><p className="notice">{t.resultSub}</p>
           <div className="metrics"><div><b>{formatTime(report.duration)}</b><span>{t.duration}</span></div><div><b>{report.width}×{report.height}</b><span>{t.resolution}</span></div><div><b>{report.ratio === "vertical" ? "9:16*" : report.ratio === "horizontal" ? "16:9*" : "1:1*"}</b><span>{t.format}</span></div></div>
           <div className="metrics"><div><b>{report.variation}/100</b><span>{t.variation}</span></div><div><b>{report.brightness}/255</b><span>{t.brightness}</span></div><div><b>{report.duration > 60 ? "> 1 min" : "≤ 1 min"}</b><span>{t.duration}</span></div></div>
           <h4>{lang === "fr" ? "Conseils basés sur les mesures" : "Measurement-based tips"}</h4><ul className="tips">{tips.map((tip, i) => <li key={i}>{tip}</li>)}</ul>
+          {transcript.trim() && <><h4>{t.speechAnalysis}</h4><ul className="tips">{speechTips.map((tip, i) => <li key={`speech-${i}`}>{tip}</li>)}</ul></>}
           <h4>{t.audioTitle}</h4>
           {report.audio ? <><div className="metrics"><div><b>{report.audio.averageLevel}/100</b><span>{lang === "fr" ? "Niveau moyen estimé" : "Estimated average level"}</span></div><div><b>{report.audio.silencePercent}%</b><span>{lang === "fr" ? "Passages très calmes" : "Very quiet sections"}</span></div></div><small>{t.audioNote}</small></> : <p>{t.audioUnavailable}</p>}
           <h4>{t.frames}</h4><p>{t.preview} · {report.sampledFrames}</p><div className="framepreviews">{report.framePreviews.map((src, i) => <img key={i} src={src} alt={lang === "fr" ? `Image échantillonnée ${i + 1}` : `Sampled frame ${i + 1}`} />)}</div>
