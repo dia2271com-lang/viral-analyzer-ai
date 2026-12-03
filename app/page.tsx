@@ -9,6 +9,9 @@ type VideoReport = {
   ratio: string;
   variation: number;
   brightness: number;
+  openingVariation: number;
+  sampledFrames: number;
+  framePreviews: string[];
 };
 
 async function inspectVideo(file: File): Promise<VideoReport> {
@@ -26,14 +29,16 @@ async function inspectVideo(file: File): Promise<VideoReport> {
     const duration = video.duration;
     if (!Number.isFinite(duration) || duration <= 0) throw new Error("Video duration could not be read.");
     const canvas = document.createElement("canvas");
-    canvas.width = 64;
-    canvas.height = 64;
+    canvas.width = 96;
+    canvas.height = 54;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("Video inspection is not supported by this browser.");
-    const samples = [...new Set([0, 0.5, 1, 2, 3, 5, 8].map((s) => Math.min(s, Math.max(0, duration - 0.08))))];
+    const sampleCount = Math.min(12, Math.max(5, Math.ceil(duration / 5)));
+    const samples = Array.from({ length: sampleCount }, (_, i) => duration < 0.2 ? 0 : (duration - 0.08) * i / (sampleCount - 1));
     let previous: number[] | null = null;
     const differences: number[] = [];
     const brightnesses: number[] = [];
+    const framePreviews: string[] = [];
     for (const time of samples) {
       if (time > 0) {
         await new Promise<void>((resolve, reject) => {
@@ -50,8 +55,9 @@ async function inspectVideo(file: File): Promise<VideoReport> {
           }
         });
       }
-      ctx.drawImage(video, 0, 0, 64, 64);
-      const pixels = ctx.getImageData(0, 0, 64, 64).data;
+      ctx.drawImage(video, 0, 0, 96, 54);
+      framePreviews.push(canvas.toDataURL("image/jpeg", 0.58));
+      const pixels = ctx.getImageData(0, 0, 96, 54).data;
       const gray: number[] = [];
       let total = 0;
       for (let i = 0; i < pixels.length; i += 16) {
@@ -76,6 +82,9 @@ async function inspectVideo(file: File): Promise<VideoReport> {
       ratio: video.videoWidth > video.videoHeight ? "horizontal" : video.videoWidth === video.videoHeight ? "square" : "vertical",
       variation,
       brightness,
+      openingVariation: Math.round(differences.slice(0, 2).reduce((a, b) => a + b, 0) / Math.max(1, differences.slice(0, 2).length)),
+      sampledFrames: samples.length,
+      framePreviews,
     };
   } finally {
     URL.revokeObjectURL(url);
@@ -101,7 +110,7 @@ export default function Home() {
     vertical: "Format vertical adapté aux vidéos courtes.", horizontal: "Vidéo horizontale : envisage un recadrage vertical pour les Shorts/Reels/TikTok.", square: "Format carré : vérifie le cadrage dans le fil mobile.",
     short: "Vidéo très courte : assure-toi que l’idée principale arrive immédiatement.", long: "Vidéo longue : pense à relancer l’attention avec des changements de plan et des moments clés.",
     low: "Les images sont plutôt sombres sur les passages échantillonnés.", bright: "Les images sont très lumineuses : vérifie que les détails ne sont pas surexposés.",
-    lowChange: "Peu de changements visuels détectés entre les échantillons : un montage plus varié peut aider à maintenir l’attention.", highChange: "Beaucoup de changements visuels détectés : veille à garder un montage facile à suivre.",
+    lowChange: "Peu de changements visuels détectés entre les images échantillonnées : vérifie que chaque séquence apporte une information utile.", highChange: "De nombreux changements visuels sont détectés : veille à garder un montage facile à suivre.", opening: "Le début présente peu de mouvement visuel. Vérifie que ton idée ou ton message principal apparaît dès les premières secondes.", frames: "Images échantillonnées", preview: "Aperçu de plusieurs moments de ta vidéo",
     features: "Tout ce qu’il faut pour progresser", f1: "Analyse du hook", f2: "Rythme & montage", f3: "Conseils personnalisés", f4: "Titres & hashtags",
     note: "Cette première analyse mesure les caractéristiques visuelles et techniques. L’analyse sémantique IA sera ajoutée ensuite.", history: "Mes analyses", empty: "L’historique sera ajouté dans une prochaine étape.", error: "Impossible de lire cette vidéo. Essaie un fichier MP4 ou MOV."
   } : {
@@ -113,7 +122,7 @@ export default function Home() {
     vertical: "Vertical format is suitable for short-form platforms.", horizontal: "Horizontal video: consider a vertical crop for Shorts/Reels/TikTok.", square: "Square format: check how it appears in a mobile feed.",
     short: "Very short video: make sure the main idea appears immediately.", long: "Long video: refresh attention with scene changes and key moments.",
     low: "Sampled frames appear rather dark.", bright: "Frames are very bright: check for overexposed details.",
-    lowChange: "Few visual changes were detected between samples: more varied editing may help hold attention.", highChange: "Many visual changes were detected: keep the edit easy to follow.",
+    lowChange: "Few visual changes were detected between sampled frames: check that each scene adds useful information.", highChange: "Many visual changes were detected: keep the edit easy to follow.", opening: "The opening has little visual movement. Make sure your main idea or message appears immediately.", frames: "Sampled frames", preview: "Preview of several moments in your video",
     features: "Everything you need to improve", f1: "Hook analysis", f2: "Pacing & editing", f3: "Personalized advice", f4: "Titles & hashtags",
     note: "This first analysis measures visual and technical properties. AI content understanding will be added next.", history: "My analyses", empty: "History will be added in a later step.", error: "Could not read this video. Try an MP4 or MOV file."
   }, [lang]);
@@ -133,7 +142,8 @@ export default function Home() {
     report.ratio === "vertical" ? t.vertical : report.ratio === "horizontal" ? t.horizontal : t.square,
     report.duration < 15 ? t.short : report.duration > 60 ? t.long : "",
     report.brightness < 75 ? t.low : report.brightness > 205 ? t.bright : "",
-    report.variation < 12 ? t.lowChange : report.variation > 48 ? t.highChange : ""
+    report.variation < 12 ? t.lowChange : report.variation > 48 ? t.highChange : "",
+    report.openingVariation < 10 ? t.opening : ""
   ].filter(Boolean) : [];
   return <main>
     <nav className="nav"><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><div className="navright"><span className="status"><i/> AI STUDIO</span><button className="lang" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "🇬🇧 EN" : "🇫🇷 FR"}</button></div></nav>
@@ -148,7 +158,9 @@ export default function Home() {
           <div className="metrics"><div><b>{formatTime(report.duration)}</b><span>{t.duration}</span></div><div><b>{report.width}×{report.height}</b><span>{t.resolution}</span></div><div><b>{report.ratio === "vertical" ? "9:16*" : report.ratio === "horizontal" ? "16:9*" : "1:1*"}</b><span>{t.format}</span></div></div>
           <div className="metrics"><div><b>{report.variation}/100</b><span>{t.variation}</span></div><div><b>{report.brightness}/255</b><span>{t.brightness}</span></div><div><b>{report.duration > 60 ? "> 1 min" : "≤ 1 min"}</b><span>{t.duration}</span></div></div>
           <h4>{lang === "fr" ? "Conseils basés sur les mesures" : "Measurement-based tips"}</h4><ul className="tips">{tips.map((tip, i) => <li key={i}>{tip}</li>)}</ul>
-          <small>* Ratio indicatif selon l’orientation de la vidéo. Les changements visuels sont estimés sur quelques images échantillonnées.</small>
+          <h4>{t.frames}</h4><p>{t.preview} · {report.sampledFrames}</p><div className="framepreviews">{report.framePreviews.map((src, i) => <img key={i} src={src} alt={lang === "fr" ? `Image échantillonnée ${i + 1}` : `Sampled frame ${i + 1}`} />)}</div>
+          <small>{lang === "fr" ? "Analyse locale : les images sont échantillonnées tout au long de la vidéo. La compréhension des scènes, la transcription des dialogues et l’analyse du son seront ajoutées ensuite." : "Local inspection: frames are sampled throughout the video. Scene understanding, dialogue transcription, and audio analysis will be added later."}</small>
+          <small>* Les changements visuels sont des estimations calculées à partir des images échantillonnées, pas une mesure exacte du rythme de montage.</small>
         </div>}
       </div><p className="disclaimer">{t.note}</p>
     </section>
