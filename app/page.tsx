@@ -340,7 +340,7 @@ export default function Home() {
       const audioBlob = await finished;
       if (!audioBlob.size) throw new Error(lang === "fr" ? "Aucune piste audio exploitable n’a été trouvée." : "No usable audio track was found.");
       if (audioBlob.size > 25 * 1024 * 1024) throw new Error(lang === "fr" ? "La piste audio extraite dépasse 25 Mo." : "The extracted audio track exceeds 25 MB.");
-      const type = audioBlob.type || "audio/mp4";
+      const type = (audioBlob.type || "audio/mp4").split(";")[0].trim();
       const extension = type.includes("webm") ? "webm" : "m4a";
       return new File([audioBlob], "viral-analyzer-audio." + extension, { type });
     } finally {
