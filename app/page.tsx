@@ -159,6 +159,14 @@ export default function Home() {
   const [scriptTone, setScriptTone] = useState("Inspirant");
   const [scriptLength, setScriptLength] = useState("30 secondes");
   const [scriptGenerated, setScriptGenerated] = useState("");
+  const [ideasNiche, setIdeasNiche] = useState("");
+  const [ideasAudience, setIdeasAudience] = useState("");
+  const [ideasGoal, setIdeasGoal] = useState("Plus de commentaires");
+  const [ideasFormat, setIdeasFormat] = useState("Storytelling");
+  const [ideasList, setIdeasList] = useState<string[]>([]);
+  const [coachQuestion, setCoachQuestion] = useState("");
+  const [coachAnswer, setCoachAnswer] = useState("");
+  const [settingsNotice, setSettingsNotice] = useState("");
   const createScript = () => {
     const topic = scriptTopic.trim();
     const audience = scriptAudience.trim() || (lang === "fr" ? "les personnes intéressées par ce sujet" : "people interested in this topic");
@@ -169,8 +177,47 @@ export default function Home() {
       : [`TITLE: ${topic} — what you should know`, `HOOK (0–3 sec): ${hook}`, `BODY:`, `1. Introduce a problem or question your audience (${audience}) faces.`, `2. Explain one key idea about ${topic} with a concrete example.`, `3. Give viewers one simple tip they can apply.`, `ENDING: Sum up the main idea in one memorable sentence.`, `CALL TO ACTION: “Tell me what you think in the comments and follow for more.”`, `FILMING TIP: speak naturally, show an example on screen and change the shot when presenting it.`, `LENGTH: ${scriptLength} · Tone: ${scriptTone}`];
     setScriptGenerated(lines.join("\\n"));
   };
+
+  const generateIdeas = () => {
+    const niche = ideasNiche.trim() || profileNiche.trim() || (lang === "fr" ? "création de contenu" : "content creation");
+    const audience = ideasAudience.trim() || (lang === "fr" ? "ton audience" : "your audience");
+    const fr = lang === "fr";
+    const tips = fr
+      ? ["Accroche : « Personne ne m’avait prévenu de ça… »", "Structure : accroche, exemple concret, leçon, question finale.", "Visuel : commence par le résultat puis explique comment y arriver.", "Interaction : demande à l’audience de choisir entre deux options.", "Série : transforme le sujet en 3 épisodes complémentaires.", "Conclusion : donne une action simple à essayer aujourd’hui."]
+      : ["Hook: “No one warned me about this…”", "Structure: hook, concrete example, lesson, closing question.", "Visual: show the result first, then explain how to get there.", "Engagement: ask viewers to choose between two options.", "Series: turn the topic into 3 connected episodes.", "Ending: give one simple action to try today."];
+    const starters = ideasFormat === "Storytelling"
+      ? (fr ? ["Raconte une histoire en 3 scènes sur", "Montre le avant/après de", "Fais parler deux personnages à propos de", "Termine par une révélation liée à", "Présente un choix difficile autour de", "Décris une journée dans l’univers de"] : ["Tell a 3-scene story about", "Show the before and after of", "Create a dialogue between two people about", "End with a reveal connected to", "Present a difficult choice about", "Describe a day in the world of"])
+      : (fr ? ["Le problème que tout le monde rencontre avec", "Explique une erreur fréquente dans", "3 choses à savoir sur", "Une histoire qui montre pourquoi", "Mythe ou réalité : ce qu’on dit sur", "Un défi de 7 jours autour de"] : ["The problem everyone faces with", "Explain a common mistake in", "3 things to know about", "A story that shows why", "Myth or fact: what people say about", "A 7-day challenge around"]);
+    setIdeasList(starters.map((s, i) => (i + 1) + ". " + s + " " + niche + ".\n   " + tips[i] + "\n   " + (fr ? "Public : " : "Audience: ") + audience + " · " + (fr ? "Objectif : " : "Goal: ") + ideasGoal));
+  };
+  const answerCoach = () => {
+    const q = coachQuestion.trim();
+    if (!q) return;
+    const fr = lang === "fr";
+    const niche = profileNiche.trim() || ideasNiche.trim() || (fr ? "ton thème" : "your topic");
+    const goalText = profileGoal || (fr ? "développer ton audience" : "grow your audience");
+    const answer = fr
+      ? "Pour " + niche + ", voici un plan simple :\n1. Choisis une seule idée claire et formule-la en une phrase.\n2. Commence par une accroche concrète : problème, surprise ou question.\n3. Donne un exemple précis au lieu d’accumuler les généralités.\n4. Termine par une question naturelle qui invite à répondre.\n5. Publie à un rythme réaliste et compare plusieurs vidéos.\n\nTon objectif actuel : " + goalText + ".\n\nPour ta question (« " + q + " »), teste une seule modification à la fois et note ce qui change."
+      : "For " + niche + ", here is a simple plan:\n1. Choose one clear idea and express it in one sentence.\n2. Open with a concrete hook: a problem, surprise, or question.\n3. Give one specific example instead of broad statements.\n4. End with a natural question that invites replies.\n5. Publish at a realistic pace and compare several videos.\n\nYour current goal: " + goalText + ".\n\nFor your question (“" + q + "”), test one change at a time and record what changes.";
+    setCoachAnswer(answer);
+  };
+  const saveSettings = () => {
+    try {
+      localStorage.setItem("viral-analyzer-settings-v1", JSON.stringify({ lang, profileName, profileNiche, profileBio, profileFollowers, profileViews, profilePosts, profileGoal }));
+      setSettingsNotice(lang === "fr" ? "Préférences enregistrées sur cet appareil." : "Preferences saved on this device.");
+    } catch { setSettingsNotice(lang === "fr" ? "Enregistrement impossible sur cet appareil." : "Could not save on this device."); }
+  };
+  const clearLocalData = () => {
+    try {
+      ["viral-analyzer-history-v1", "viral-analyzer-settings-v1"].forEach(key => localStorage.removeItem(key));
+      setHistory([]); setProfileName(""); setProfileNiche(""); setProfileBio(""); setProfileFollowers(""); setProfileViews(""); setProfilePosts("3"); setProfileGoal("Développer mon audience"); setProfileDone(false); setScriptGenerated(""); setIdeasList([]); setCoachAnswer("");
+      setSettingsNotice(lang === "fr" ? "Données locales effacées." : "Local data cleared.");
+    } catch { setSettingsNotice(lang === "fr" ? "Impossible d’effacer les données." : "Could not clear data."); }
+  };
   useEffect(() => {
     try {
+      const prefs = localStorage.getItem("viral-analyzer-settings-v1");
+      if (prefs) { const p = JSON.parse(prefs); if (p.lang === "fr" || p.lang === "en") setLang(p.lang); setProfileName(p.profileName || ""); setProfileNiche(p.profileNiche || ""); setProfileBio(p.profileBio || ""); setProfileFollowers(p.profileFollowers || ""); setProfileViews(p.profileViews || ""); setProfilePosts(p.profilePosts || "3"); setProfileGoal(p.profileGoal || "Développer mon audience"); }
       const saved = localStorage.getItem("viral-analyzer-history-v1");
       if (saved) setHistory(JSON.parse(saved) as HistoryEntry[]);
     } catch { setHistory([]); }
@@ -344,6 +391,30 @@ export default function Home() {
             <small>{lang === "fr" ? "Modèle de rédaction local : relis et adapte les exemples à ton histoire avant de filmer." : "Local writing template: review and adapt the examples to your story before filming."}</small>
           </div>}
         </section>}
+
+        {activeTab === "ideas" && <section className="content-page">
+          <div className="eyebrow">IDEATION / 04</div><h1>{lang === "fr" ? "Idées de contenu" : "Content ideas"}</h1>
+          <p>{lang === "fr" ? "Prépare des angles de vidéos adaptés à ton thème et à ton public. Suggestions locales, sans prétendre suivre les tendances en direct." : "Build video angles for your niche and audience. Local suggestions, not live trend tracking."}</p>
+          <div className="panel">
+            <div className="field"><label>{lang === "fr" ? "Ton thème / ta niche" : "Your niche / topic"}</label><input value={ideasNiche} onChange={e => setIdeasNiche(e.target.value)} placeholder={lang === "fr" ? "Ex. histoires inspirantes, cuisine, éducation…" : "e.g. inspiring stories, cooking, education…"} /></div>
+            <div className="field"><label>{lang === "fr" ? "À qui t’adresses-tu ?" : "Who is your audience?"}</label><input value={ideasAudience} onChange={e => setIdeasAudience(e.target.value)} placeholder={lang === "fr" ? "Ex. jeunes qui aiment les histoires" : "e.g. young people who enjoy stories"} /></div>
+            <div className="metrics"><div className="field"><label>Format</label><select value={ideasFormat} onChange={e => setIdeasFormat(e.target.value)}><option>Storytelling</option><option>{lang === "fr" ? "Conseils pratiques" : "Practical tips"}</option></select></div><div className="field"><label>{lang === "fr" ? "Objectif" : "Goal"}</label><select value={ideasGoal} onChange={e => setIdeasGoal(e.target.value)}><option>{lang === "fr" ? "Plus de commentaires" : "More comments"}</option><option>{lang === "fr" ? "Éduquer" : "Educate"}</option><option>{lang === "fr" ? "Inspirer" : "Inspire"}</option><option>{lang === "fr" ? "Présenter un produit" : "Show a product"}</option></select></div></div>
+            <button className="primary full" onClick={generateIdeas}>{lang === "fr" ? "Générer 6 idées" : "Generate 6 ideas"} ↗</button>
+          </div>
+          {ideasList.length > 0 && <div className="result"><div className="resulttop"><div><div className="eyebrow">{lang === "fr" ? "PISTES CRÉATIVES" : "CREATIVE PROMPTS"}</div><h3>{lang === "fr" ? "Tes prochaines vidéos" : "Your next videos"}</h3></div><button className="secondary" onClick={() => { if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(ideasList.join("\n\n")); }}>{lang === "fr" ? "Copier les idées" : "Copy ideas"}</button></div><div className="idea-list">{ideasList.map((idea, i) => <article key={i}><b>{lang === "fr" ? "IDÉE" : "IDEA"} 0{i + 1}</b><p>{idea}</p><button className="secondary" onClick={() => { setScriptTopic(idea.split("\n")[0].replace(/^\d+\. /, "")); setActiveTab("scripts"); }}>{lang === "fr" ? "Créer un script avec cette idée" : "Create a script from this idea"} ↗</button></article>)}</div><small>{lang === "fr" ? "Pistes de départ, pas des tendances vérifiées ni des garanties de vues." : "Starting points, not verified trends or view guarantees."}</small></div>}
+        </section>}
+        {activeTab === "coach" && <section className="content-page">
+          <div className="eyebrow">CREATOR SUPPORT / 06</div><h1>{lang === "fr" ? "Coach créateur" : "Creator coach"}</h1>
+          <p>{lang === "fr" ? "Pose une question sur tes contenus, ton rythme ou tes accroches. Le coach propose un plan guidé." : "Ask about content, consistency or hooks. Get a guided action plan."}</p>
+          <div className="panel"><div className="field"><label>{lang === "fr" ? "Ta question" : "Your question"}</label><textarea className="transcript" rows={4} value={coachQuestion} onChange={e => { setCoachQuestion(e.target.value); setCoachAnswer(""); }} placeholder={lang === "fr" ? "Ex. Comment améliorer le début de mes vidéos ?" : "e.g. How can I improve my video openings?"} /></div><button className="primary full" disabled={!coachQuestion.trim()} onClick={answerCoach}>{lang === "fr" ? "Obtenir un plan d’action" : "Get an action plan"} ↗</button></div>
+          {coachAnswer && <div className="result"><div className="eyebrow">{lang === "fr" ? "PLAN PERSONNALISABLE" : "CUSTOMIZABLE PLAN"}</div><h3>{lang === "fr" ? "Tes prochaines actions" : "Your next actions"}</h3><pre style={{whiteSpace:"pre-wrap",fontFamily:"inherit",lineHeight:1.8}}>{coachAnswer}</pre><small>{lang === "fr" ? "Conseils guidés locaux : pas de modèle IA distant ni d’accès à tes comptes sociaux." : "Local guided advice: no remote AI model or access to your social accounts."}</small></div>}
+        </section>}
+        {activeTab === "settings" && <section className="content-page">
+          <div className="eyebrow">PREFERENCES / 08</div><h1>{lang === "fr" ? "Paramètres" : "Settings"}</h1>
+          <p>{lang === "fr" ? "Gère la langue et les informations enregistrées sur cet appareil." : "Manage language and information saved on this device."}</p>
+          <div className="panel"><div className="field"><label>{lang === "fr" ? "Langue de l’application" : "App language"}</label><select value={lang} onChange={e => { setLang(e.target.value as Lang); setSettingsNotice(""); }}><option value="fr">Français</option><option value="en">English</option></select></div><div className="field"><label>{lang === "fr" ? "Plateforme préférée" : "Preferred platform"}</label><select value={platform} onChange={e => setPlatform(e.target.value)}><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></div><button className="primary full" onClick={saveSettings}>{lang === "fr" ? "Enregistrer mes préférences" : "Save preferences"} ↗</button>{settingsNotice && <p className="fieldhint">{settingsNotice}</p>}</div>
+          <div className="panel settings-danger"><h3>{lang === "fr" ? "Données de cet appareil" : "This device’s data"}</h3><p>{lang === "fr" ? "L’historique et les préférences ne sont pas synchronisés dans le cloud. Effacer les données supprime l’historique et le profil enregistré localement." : "History and preferences are not cloud-synced. Clearing data removes local history and profile preferences."}</p><button className="secondary" onClick={clearLocalData}>{lang === "fr" ? "Effacer mes données locales" : "Clear local data"}</button></div>
+        </section>}
         {activeTab === "video" &&     <section id="analyzer" className="workspace"><div className="sectionhead"><div><div className="eyebrow">01 / ANALYSE</div><h2>{t.analyze}</h2></div><span className="tag">BETA</span></div>
       <div className="panel"><div className="field"><label>{t.platform}</label><div className="choices">{["TikTok", "Instagram Reels", "YouTube Shorts"].map(p => <button key={p} onClick={() => setPlatform(p)} className={platform === p ? "selected" : ""}>{p}</button>)}</div></div>
         <div className="field"><label>{t.upload}</label><label className="upload"><input type="file" accept="video/mp4,video/quicktime,video/*" onChange={e => { setFile(e.target.files?.[0] || null); setReport(null); setError(""); }} /><span className="uploadicon">＋</span><strong>{file ? file.name : t.drop}</strong><small>MP4, MOV · Vidéo depuis ton appareil</small></label></div>
@@ -365,7 +436,7 @@ export default function Home() {
       </div><p className="disclaimer">{t.note}</p>
     </section>}
         {activeTab === "history" && <section className="content-page"><div className="eyebrow">ARCHIVES / 07</div><h1>{t.history}</h1><p>{lang === "fr" ? "Retrouve les diagnostics réalisés sur cet appareil." : "Review reports saved on this device."}</p>{history.length === 0 ? <div className="empty-state"><span>◷</span><strong>{lang === "fr" ? "Aucune analyse enregistrée" : "No saved analyses yet"}</strong><small>{lang === "fr" ? "Lance une analyse vidéo pour la retrouver ici." : "Run a video analysis and it will appear here."}</small><button className="primary" onClick={() => setActiveTab("video")}>{lang === "fr" ? "Analyser une vidéo" : "Analyze a video"} ↗</button></div> : <div className="historylist">{history.map(item => <article className="historyitem" key={item.id}><div><strong>{item.name}</strong><small>{item.platform} · {item.goal}</small></div><div><b>{formatTime(item.duration)}</b><small>{new Date(item.date).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</small></div></article>)}</div>}</section>}
-        {activeTab !== "dashboard" && activeTab !== "video" && activeTab !== "history" && activeTab !== "profile" && activeTab !== "scripts" && <section className="content-page"><div className="eyebrow">VIRAL ANALYZER AI / {String(menu.findIndex(item => item.id === activeTab)+1).padStart(2,"0")}</div><h1>{tabTitle}</h1><p>{comingSoon}</p><div className="coming-card"><div className="coming-icon">{menu.find(item => item.id === activeTab)?.icon}</div><h2>{lang === "fr" ? "Un nouvel outil arrive" : "A new tool is on the way"}</h2><p>{activeTab === "profile" ? (lang === "fr" ? "Connexion sécurisée aux comptes et analyse des données disponibles." : "Secure account connection and analysis of available data.") : activeTab === "ideas" ? (lang === "fr" ? "Des idées basées sur ton thème, ton public et tes objectifs." : "Ideas based on your niche, audience and goals.") : activeTab === "scripts" ? (lang === "fr" ? "Des scripts personnalisés avec accroche, déroulement et conclusion." : "Custom scripts with a hook, story and ending.") : activeTab === "coach" ? (lang === "fr" ? "Un accompagnement clair avec des recommandations concrètes." : "Clear guidance with practical recommendations.") : (lang === "fr" ? "Préférences de langue et de compte." : "Language and account preferences.")}</p><span className="coming-badge">{lang === "fr" ? "EN PRÉPARATION" : "COMING SOON"}</span></div></section>}
+        {activeTab !== "dashboard" && activeTab !== "video" && activeTab !== "history" && activeTab !== "profile" && activeTab !== "scripts" && activeTab !== "ideas" && activeTab !== "coach" && activeTab !== "settings" && <section className="content-page"><div className="eyebrow">VIRAL ANALYZER AI / {String(menu.findIndex(item => item.id === activeTab)+1).padStart(2,"0")}</div><h1>{tabTitle}</h1><p>{comingSoon}</p><div className="coming-card"><div className="coming-icon">{menu.find(item => item.id === activeTab)?.icon}</div><h2>{lang === "fr" ? "Un nouvel outil arrive" : "A new tool is on the way"}</h2><p>{activeTab === "profile" ? (lang === "fr" ? "Connexion sécurisée aux comptes et analyse des données disponibles." : "Secure account connection and analysis of available data.") : activeTab === "ideas" ? (lang === "fr" ? "Des idées basées sur ton thème, ton public et tes objectifs." : "Ideas based on your niche, audience and goals.") : activeTab === "scripts" ? (lang === "fr" ? "Des scripts personnalisés avec accroche, déroulement et conclusion." : "Custom scripts with a hook, story and ending.") : activeTab === "coach" ? (lang === "fr" ? "Un accompagnement clair avec des recommandations concrètes." : "Clear guidance with practical recommendations.") : (lang === "fr" ? "Préférences de langue et de compte." : "Language and account preferences.")}</p><span className="coming-badge">{lang === "fr" ? "EN PRÉPARATION" : "COMING SOON"}</span></div></section>}
         <footer><a className="brand" href="#" onClick={() => setActiveTab("dashboard")}><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><span>© 2026 · Built for creators</span></footer>
       </div>
     </div>
