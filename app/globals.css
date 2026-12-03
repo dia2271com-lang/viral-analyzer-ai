@@ -102,3 +102,14 @@ footer{border-top:1px solid #ffffff12;padding:25px 6vw;display:flex;justify-cont
 .main-content footer{margin:0 -34px;padding:22px 34px}
 @media(max-width:850px){.dashboard-layout{grid-template-columns:1fr}.sidebar{position:sticky;top:66px;z-index:15;flex-direction:row;overflow-x:auto;padding:10px 14px;border-right:0;border-bottom:1px solid #ffffff12;background:#0c0b19ed;backdrop-filter:blur(16px);gap:7px}.side-label,.sidebar-bottom{display:none}.side-link{width:auto;white-space:nowrap;flex:0 0 auto;padding:9px 11px;font-size:11px}.side-link>span{width:20px;height:20px}.main-content{padding:0 22px}.main-content footer{margin:0 -22px;padding:20px 22px}.dashboard-home,.content-page{padding-top:35px}}
 @media(max-width:600px){.main-content{padding:0 16px}.main-content footer{margin:0 -16px;padding:19px 16px}.welcome-row h1{font-size:30px}.welcome-mark{width:58px;height:58px;flex-basis:58px;border-radius:17px;font-size:30px}.dashboard-callout{padding:20px;align-items:flex-start;flex-direction:column}.dashboard-callout .primary{width:100%;justify-content:space-between}.dashboard-stats{gap:7px}.dashboard-stats article{padding:12px 10px}.dashboard-stats article span{font-size:8px;letter-spacing:.5px}.dashboard-stats article strong{font-size:23px}.dashboard-stats article small{font-size:9px}.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tool-card{min-height:150px;padding:14px}.tool-card strong{font-size:12px}.tool-card small{font-size:9px}.side-link{font-size:10px;padding:8px 10px}}
+
+.idea-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.idea-list article{border:1px solid #393858;border-radius:13px;padding:16px;background:linear-gradient(145deg,#19182f,#111121);min-width:0}
+.idea-list article>b{font-size:9px;letter-spacing:1.5px;color:#c6b4ff}
+.idea-list article p{font-size:12px;line-height:1.8;color:#e0ddf3;white-space:pre-wrap}
+.idea-list .secondary{width:100%;font-size:10px}
+.settings-danger{margin-top:16px;border-color:#8d5962}
+.settings-danger h3{font:700 16px 'Space Grotesk';margin:0 0 8px}
+.settings-danger p{font-size:12px;line-height:1.7;color:#b8b6d0}
+.settings-danger .secondary{border-color:#a85d6a;color:#ffc4ce;background:#a85d6a14}
+@media(max-width:600px){.idea-list{grid-template-columns:1fr}.idea-list article{padding:14px}}
