@@ -2,7 +2,9 @@
 import { useMemo, useState } from "react";
 
 type Lang = "fr" | "en";
+type AudioReport = { averageLevel: number; silencePercent: number; };
 type VideoReport = {
+  audio: AudioReport | null;
   duration: number;
   width: number;
   height: number;
@@ -13,6 +15,41 @@ type VideoReport = {
   sampledFrames: number;
   framePreviews: string[];
 };
+
+async function inspectAudio(file: File): Promise<AudioReport | null> {
+  // Keep decoding bounded for mobile Safari memory limits.
+  if (file.size > 25 * 1024 * 1024) return null;
+  let audioContext: AudioContext | null = null;
+  try {
+    const AudioContextClass = window.AudioContext;
+    if (!AudioContextClass) return null;
+    audioContext = new AudioContextClass();
+    const decoded = await audioContext.decodeAudioData(await file.arrayBuffer());
+    if (!decoded.numberOfChannels || !decoded.length) return null;
+    const channel = decoded.getChannelData(0);
+    const windowSize = 4096;
+    let totalSquares = 0;
+    let sampleCount = 0;
+    let quietWindows = 0;
+    let windows = 0;
+    for (let start = 0; start < channel.length; start += windowSize) {
+      const end = Math.min(start + windowSize, channel.length);
+      let squares = 0;
+      for (let i = start; i < end; i++) squares += channel[i] * channel[i];
+      const rms = Math.sqrt(squares / Math.max(1, end - start));
+      totalSquares += squares;
+      sampleCount += end - start;
+      windows++;
+      if (rms < 0.008) quietWindows++;
+    }
+    const averageLevel = Math.round(Math.min(100, Math.sqrt(totalSquares / Math.max(1, sampleCount)) * 300));
+    return { averageLevel, silencePercent: Math.round((quietWindows / Math.max(1, windows)) * 100) };
+  } catch {
+    return null;
+  } finally {
+    if (audioContext && audioContext.state !== "closed") await audioContext.close().catch(() => {});
+  }
+}
 
 async function inspectVideo(file: File): Promise<VideoReport> {
   const url = URL.createObjectURL(file);
@@ -75,7 +112,9 @@ async function inspectVideo(file: File): Promise<VideoReport> {
     }
     const variation = differences.length ? Math.round(differences.reduce((a, b) => a + b, 0) / differences.length) : 0;
     const brightness = Math.round(brightnesses.reduce((a, b) => a + b, 0) / brightnesses.length);
+    const audio = await inspectAudio(file);
     return {
+      audio,
       duration,
       width: video.videoWidth,
       height: video.videoHeight,
@@ -143,7 +182,9 @@ export default function Home() {
     report.duration < 15 ? t.short : report.duration > 60 ? t.long : "",
     report.brightness < 75 ? t.low : report.brightness > 205 ? t.bright : "",
     report.variation < 12 ? t.lowChange : report.variation > 48 ? t.highChange : "",
-    report.openingVariation < 10 ? t.opening : ""
+    report.openingVariation < 10 ? t.opening : "",
+    report.audio && report.audio.averageLevel < 8 ? t.audioQuiet : "",
+    report.audio && report.audio.silencePercent > 45 ? t.audioSilence : ""
   ].filter(Boolean) : [];
   return <main>
     <nav className="nav"><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><div className="navright"><span className="status"><i/> AI STUDIO</span><button className="lang" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "🇬🇧 EN" : "🇫🇷 FR"}</button></div></nav>
@@ -158,8 +199,10 @@ export default function Home() {
           <div className="metrics"><div><b>{formatTime(report.duration)}</b><span>{t.duration}</span></div><div><b>{report.width}×{report.height}</b><span>{t.resolution}</span></div><div><b>{report.ratio === "vertical" ? "9:16*" : report.ratio === "horizontal" ? "16:9*" : "1:1*"}</b><span>{t.format}</span></div></div>
           <div className="metrics"><div><b>{report.variation}/100</b><span>{t.variation}</span></div><div><b>{report.brightness}/255</b><span>{t.brightness}</span></div><div><b>{report.duration > 60 ? "> 1 min" : "≤ 1 min"}</b><span>{t.duration}</span></div></div>
           <h4>{lang === "fr" ? "Conseils basés sur les mesures" : "Measurement-based tips"}</h4><ul className="tips">{tips.map((tip, i) => <li key={i}>{tip}</li>)}</ul>
+          <h4>{t.audioTitle}</h4>
+          {report.audio ? <><div className="metrics"><div><b>{report.audio.averageLevel}/100</b><span>{lang === "fr" ? "Niveau moyen estimé" : "Estimated average level"}</span></div><div><b>{report.audio.silencePercent}%</b><span>{lang === "fr" ? "Passages très calmes" : "Very quiet sections"}</span></div></div><small>{t.audioNote}</small></> : <p>{t.audioUnavailable}</p>}
           <h4>{t.frames}</h4><p>{t.preview} · {report.sampledFrames}</p><div className="framepreviews">{report.framePreviews.map((src, i) => <img key={i} src={src} alt={lang === "fr" ? `Image échantillonnée ${i + 1}` : `Sampled frame ${i + 1}`} />)}</div>
-          <small>{lang === "fr" ? "Analyse locale : les images sont échantillonnées tout au long de la vidéo. La compréhension des scènes, la transcription des dialogues et l’analyse du son seront ajoutées ensuite." : "Local inspection: frames are sampled throughout the video. Scene understanding, dialogue transcription, and audio analysis will be added later."}</small>
+          <small>{lang === "fr" ? "Analyse locale : les images sont échantillonnées tout au long de la vidéo. La compréhension des scènes et la transcription des dialogues seront ajoutées ensuite." : "Local inspection: frames are sampled throughout the video. Scene understanding and dialogue transcription will be added later."}</small>
           <small>* Les changements visuels sont des estimations calculées à partir des images échantillonnées, pas une mesure exacte du rythme de montage.</small>
         </div>}
       </div><p className="disclaimer">{t.note}</p>
