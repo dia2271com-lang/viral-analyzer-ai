@@ -209,7 +209,7 @@ export default function Home() {
       for (const line of text.split(String.fromCharCode(10))) {
         const trimmed = line.trim();
         if (trimmed.match(/^[0-9]+[.)]/)) chunks.push(trimmed);
-        else if (chunks.length && trimmed) chunks[chunks.length - 1] += "\\n" + trimmed;
+        else if (chunks.length && trimmed) chunks[chunks.length - 1] += String.fromCharCode(10) + trimmed;
       }
       setIdeasList(chunks.length > 1 ? chunks : [text]);
     } catch (e) {
