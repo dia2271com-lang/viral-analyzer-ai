@@ -35,13 +35,13 @@ export async function POST(request: NextRequest) {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-20b",
         messages: [
           { role: "system", content: instructions[task] + " Réponds uniquement en " + language + ". Sois clair, utile et adapté à un créateur débutant." },
           { role: "user", content: userContent }
         ],
         temperature: 0.7,
-        max_tokens: task === "script" ? 1400 : task === "ideas" ? 1200 : 1000
+        max_completion_tokens: task === "script" ? 1400 : task === "ideas" ? 1200 : 1000
       }),
       signal: AbortSignal.timeout(50000)
     });
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     if (typeof result !== "string" || !result.trim()) {
       return NextResponse.json({ error: "L'IA n'a pas renvoyé de réponse. Réessaie." }, { status: 502 });
     }
-    return NextResponse.json({ text: result.trim(), model: "llama-3.3-70b-versatile" });
+    return NextResponse.json({ text: result.trim(), model: "openai/gpt-oss-20b" });
   } catch (error) {
     const message = error instanceof Error && error.name === "TimeoutError"
       ? "La réponse IA prend trop de temps. Réessaie dans un instant."
