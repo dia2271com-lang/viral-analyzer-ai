@@ -205,7 +205,7 @@ export default function Home() {
         public: ideasAudience.trim() || (lang === "fr" ? "Audience générale" : "General audience"),
         objectif: ideasGoal, format: ideasFormat, plateforme: platform
       });
-      const chunks = text.split(/\n(?=\\s*(?:\\d+[.)]|[-•])\\s)/).map((part: string) => part.trim()).filter(Boolean);
+      const chunks: string[] = [];\n      for (const line of text.split(String.fromCharCode(10))) {\n        const trimmed = line.trim();\n        if (trimmed.match(/^[0-9]+[.)]/)) chunks.push(trimmed);\n        else if (chunks.length && trimmed) chunks[chunks.length - 1] += "\\n" + trimmed;\n      }
       setIdeasList(chunks.length > 1 ? chunks : [text]);
     } catch (e) {
       setAiError(e instanceof Error ? e.message : (lang === "fr" ? "Échec de la génération IA." : "AI generation failed."));
