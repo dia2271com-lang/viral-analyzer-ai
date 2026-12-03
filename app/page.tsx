@@ -1,20 +1,158 @@
 "use client";
 import { useMemo, useState } from "react";
+
 type Lang = "fr" | "en";
+type VideoReport = {
+  duration: number;
+  width: number;
+  height: number;
+  ratio: string;
+  variation: number;
+  brightness: number;
+};
+
+async function inspectVideo(file: File): Promise<VideoReport> {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.preload = "auto";
+  video.muted = true;
+  video.playsInline = true;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error("This video format could not be read."));
+      video.src = url;
+    });
+    const duration = video.duration;
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error("Video duration could not be read.");
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("Video inspection is not supported by this browser.");
+    const samples = [...new Set([0, 0.5, 1, 2, 3, 5, 8].map((s) => Math.min(s, Math.max(0, duration - 0.08))))];
+    let previous: number[] | null = null;
+    const differences: number[] = [];
+    const brightnesses: number[] = [];
+    for (const time of samples) {
+      if (time > 0) {
+        await new Promise<void>((resolve, reject) => {
+          video.onseeked = () => resolve();
+          video.onerror = () => reject(new Error("A video frame could not be read."));
+          video.currentTime = time;
+        });
+      } else {
+        await new Promise<void>((resolve, reject) => {
+          if (video.readyState >= 2) resolve();
+          else {
+            video.onloadeddata = () => resolve();
+            video.onerror = () => reject(new Error("A video frame could not be read."));
+          }
+        });
+      }
+      ctx.drawImage(video, 0, 0, 64, 64);
+      const pixels = ctx.getImageData(0, 0, 64, 64).data;
+      const gray: number[] = [];
+      let total = 0;
+      for (let i = 0; i < pixels.length; i += 16) {
+        const value = Math.round(0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]);
+        gray.push(value);
+        total += value;
+      }
+      brightnesses.push(total / gray.length);
+      if (previous) {
+        let diff = 0;
+        for (let i = 0; i < gray.length; i++) diff += Math.abs(gray[i] - previous[i]);
+        differences.push(diff / gray.length);
+      }
+      previous = gray;
+    }
+    const variation = differences.length ? Math.round(differences.reduce((a, b) => a + b, 0) / differences.length) : 0;
+    const brightness = Math.round(brightnesses.reduce((a, b) => a + b, 0) / brightnesses.length);
+    return {
+      duration,
+      width: video.videoWidth,
+      height: video.videoHeight,
+      ratio: video.videoWidth > video.videoHeight ? "horizontal" : video.videoWidth === video.videoHeight ? "square" : "vertical",
+      variation,
+      brightness,
+    };
+  } finally {
+    URL.revokeObjectURL(url);
+    video.removeAttribute("src");
+    video.load();
+  }
+}
+
 export default function Home() {
- const [lang,setLang]=useState<Lang>("fr");
- const [platform,setPlatform]=useState("TikTok");
- const [file,setFile]=useState<File|null>(null);
- const [goal,setGoal]=useState("Plus de rétention");
- const [analyzed,setAnalyzed]=useState(false);
- const t=useMemo(()=>lang==="fr"?{
-  badge:"TON COACH VIDÉO IA",title:"Fais grandir tes vidéos.",sub:"Analyse tes vidéos courtes et découvre comment capter l’attention, garder ton audience et améliorer tes contenus.",
-  analyze:"Analyser ma vidéo",platform:"Plateforme",upload:"Importer une vidéo",drop:"Choisis une vidéo depuis ton iPhone ou ton ordinateur",goal:"Mon objectif",goals:["Plus de rétention","Plus d’interactions","Améliorer le hook","Optimiser le montage"],run:"Lancer l’analyse",ready:"Analyse simulée",readySub:"L’interface est prête. Le moteur d’analyse IA sera connecté dans une prochaine étape.",score:"Potentiel estimé",hook:"Accroche",pace:"Rythme",clarity:"Clarté",tip:"Conseil du coach",tipText:"Commence par montrer le résultat ou le moment le plus intrigant dès les premières secondes. Supprime les introductions trop longues.",features:"Tout ce qu’il faut pour progresser",f1:"Analyse du hook",f2:"Rythme & montage",f3:"Conseils personnalisés",f4:"Titres & hashtags",note:"Le score est une estimation, pas une promesse de vues.",history:"Mes analyses",empty:"Tes analyses apparaîtront ici."}
- :{badge:"YOUR AI VIDEO COACH",title:"Make your videos grow.",sub:"Analyze short-form videos and learn how to capture attention, keep viewers watching, and improve your content.",
- analyze:"Analyze my video",platform:"Platform",upload:"Upload a video",drop:"Choose a video from your iPhone or computer",goal:"My goal",goals:["Improve retention","Get more engagement","Improve the hook","Optimize editing"],run:"Start analysis",ready:"Demo analysis",readySub:"The interface is ready. The AI analysis engine will be connected in a later step.",score:"Estimated potential",hook:"Hook",pace:"Pacing",clarity:"Clarity",tip:"Coach tip",tipText:"Show the result or most intriguing moment in the first seconds. Remove long introductions.",features:"Everything you need to improve",f1:"Hook analysis",f2:"Pacing & editing",f3:"Personalized advice",f4:"Titles & hashtags",note:"This score is an estimate, not a guarantee of views.",history:"My analyses",empty:"Your analyses will appear here."},[lang]);
- return <main><nav className="nav"><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><div className="navright"><span className="status"><i/> AI STUDIO</span><button className="lang" onClick={()=>setLang(lang==="fr"?"en":"fr")}>{lang==="fr"?"🇬🇧 EN":"🇫🇷 FR"}</button></div></nav>
- <section className="hero"><div className="eyebrow"><span/> {t.badge}</div><h1>{t.title.split(" ").slice(0,-1).join(" ")} <em>{t.title.split(" ").slice(-1)}</em></h1><p>{t.sub}</p><a className="primary" href="#analyzer">{t.analyze} <b>↗</b></a><div className="platforms"><span>SUPPORTED PLATFORMS</span><b>TikTok</b><b>Instagram Reels</b><b>YouTube Shorts</b></div></section>
- <section id="analyzer" className="workspace"><div className="sectionhead"><div><div className="eyebrow">01 / ANALYSE</div><h2>{t.analyze}</h2></div><span className="tag">BETA</span></div><div className="panel"><div className="field"><label>{t.platform}</label><div className="choices">{["TikTok","Instagram Reels","YouTube Shorts"].map(p=><button key={p} onClick={()=>setPlatform(p)} className={platform===p?"selected":""}>{p}</button>)}</div></div><div className="field"><label>{t.upload}</label><label className="upload"><input type="file" accept="video/*" onChange={e=>{setFile(e.target.files?.[0]||null);setAnalyzed(false)}}/><span className="uploadicon">＋</span><strong>{file?file.name:t.drop}</strong><small>MP4, MOV · Vidéo depuis ton appareil</small></label></div><div className="field"><label>{t.goal}</label><select value={goal} onChange={e=>setGoal(e.target.value)}>{t.goals.map(g=><option key={g}>{g}</option>)}</select></div><button className="primary full" disabled={!file} onClick={()=>setAnalyzed(true)}>{t.run} <b>↗</b></button>{analyzed&&<div className="result"><div className="resulttop"><div><div className="eyebrow">{t.ready}</div><h3>{file?.name}</h3><small>{platform} · {goal}</small></div><div className="score">78<span>/100</span></div></div><p className="notice">{t.readySub}</p><div className="metrics"><div><b>82</b><span>{t.hook}</span></div><div><b>74</b><span>{t.pace}</span></div><div><b>79</b><span>{t.clarity}</span></div></div><h4>{t.tip}</h4><p>{t.tipText}</p></div>}</div><p className="disclaimer">{t.note}</p></section>
- <section className="features"><div className="eyebrow">02 / INSIGHTS</div><h2>{t.features}</h2><div className="featuregrid"><article><span>◉</span><h3>{t.f1}</h3><p>Comprends si les premières secondes donnent envie de rester.</p></article><article><span>⌁</span><h3>{t.f2}</h3><p>Repère les longueurs et les changements de rythme.</p></article><article><span>✳</span><h3>{t.f3}</h3><p>Reçois des pistes concrètes adaptées à ton objectif.</p></article><article><span>↗</span><h3>{t.f4}</h3><p>Prépare des idées de titres, descriptions et hashtags.</p></article></div></section>
- <section className="history"><div><div className="eyebrow">03 / ARCHIVES</div><h2>{t.history}</h2></div><p>{t.empty}</p></section><footer><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><span>© 2026 · Built for creators</span></footer></main>;
+  const [lang, setLang] = useState<Lang>("fr");
+  const [platform, setPlatform] = useState("TikTok");
+  const [file, setFile] = useState<File | null>(null);
+  const [goal, setGoal] = useState("Plus de rétention");
+  const [report, setReport] = useState<VideoReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const t = useMemo(() => lang === "fr" ? {
+    badge: "TON COACH VIDÉO IA", title: "Fais grandir tes vidéos.", sub: "Analyse tes vidéos courtes et découvre comment capter l’attention, garder ton audience et améliorer tes contenus.",
+    analyze: "Analyser ma vidéo", platform: "Plateforme", upload: "Importer une vidéo", drop: "Choisis une vidéo depuis ton iPhone ou ton ordinateur", goal: "Mon objectif",
+    goals: ["Plus de rétention", "Plus d’interactions", "Améliorer le hook", "Optimiser le montage"], run: "Lancer l’analyse", scanning: "Analyse technique en cours…",
+    result: "Analyse vidéo réelle", resultSub: "Mesures calculées directement à partir de ton fichier. Aucun score de vues n’est inventé.",
+    duration: "Durée", format: "Format", resolution: "Résolution", variation: "Changements visuels", brightness: "Luminosité moyenne",
+    vertical: "Format vertical adapté aux vidéos courtes.", horizontal: "Vidéo horizontale : envisage un recadrage vertical pour les Shorts/Reels/TikTok.", square: "Format carré : vérifie le cadrage dans le fil mobile.",
+    short: "Vidéo très courte : assure-toi que l’idée principale arrive immédiatement.", long: "Vidéo longue : pense à relancer l’attention avec des changements de plan et des moments clés.",
+    low: "Les images sont plutôt sombres sur les passages échantillonnés.", bright: "Les images sont très lumineuses : vérifie que les détails ne sont pas surexposés.",
+    lowChange: "Peu de changements visuels détectés entre les échantillons : un montage plus varié peut aider à maintenir l’attention.", highChange: "Beaucoup de changements visuels détectés : veille à garder un montage facile à suivre.",
+    features: "Tout ce qu’il faut pour progresser", f1: "Analyse du hook", f2: "Rythme & montage", f3: "Conseils personnalisés", f4: "Titres & hashtags",
+    note: "Cette première analyse mesure les caractéristiques visuelles et techniques. L’analyse sémantique IA sera ajoutée ensuite.", history: "Mes analyses", empty: "L’historique sera ajouté dans une prochaine étape.", error: "Impossible de lire cette vidéo. Essaie un fichier MP4 ou MOV."
+  } : {
+    badge: "YOUR AI VIDEO COACH", title: "Make your videos grow.", sub: "Analyze short-form videos and learn how to capture attention, keep viewers watching, and improve your content.",
+    analyze: "Analyze my video", platform: "Platform", upload: "Upload a video", drop: "Choose a video from your iPhone or computer", goal: "My goal",
+    goals: ["Improve retention", "Get more engagement", "Improve the hook", "Optimize editing"], run: "Start analysis", scanning: "Analyzing video…",
+    result: "Real video inspection", resultSub: "Measurements are calculated from your file. No view score is made up.",
+    duration: "Duration", format: "Format", resolution: "Resolution", variation: "Visual changes", brightness: "Average brightness",
+    vertical: "Vertical format is suitable for short-form platforms.", horizontal: "Horizontal video: consider a vertical crop for Shorts/Reels/TikTok.", square: "Square format: check how it appears in a mobile feed.",
+    short: "Very short video: make sure the main idea appears immediately.", long: "Long video: refresh attention with scene changes and key moments.",
+    low: "Sampled frames appear rather dark.", bright: "Frames are very bright: check for overexposed details.",
+    lowChange: "Few visual changes were detected between samples: more varied editing may help hold attention.", highChange: "Many visual changes were detected: keep the edit easy to follow.",
+    features: "Everything you need to improve", f1: "Hook analysis", f2: "Pacing & editing", f3: "Personalized advice", f4: "Titles & hashtags",
+    note: "This first analysis measures visual and technical properties. AI content understanding will be added next.", history: "My analyses", empty: "History will be added in a later step.", error: "Could not read this video. Try an MP4 or MOV file."
+  }, [lang]);
+  const runAnalysis = async () => {
+    if (!file) return;
+    setLoading(true); setError(""); setReport(null);
+    try { setReport(await inspectVideo(file)); }
+    catch (e) { setError(e instanceof Error ? e.message : t.error); }
+    finally { setLoading(false); }
+  };
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return m + ":" + String(s).padStart(2, "0");
+  };
+  const tips = report ? [
+    report.ratio === "vertical" ? t.vertical : report.ratio === "horizontal" ? t.horizontal : t.square,
+    report.duration < 15 ? t.short : report.duration > 60 ? t.long : "",
+    report.brightness < 75 ? t.low : report.brightness > 205 ? t.bright : "",
+    report.variation < 12 ? t.lowChange : report.variation > 48 ? t.highChange : ""
+  ].filter(Boolean) : [];
+  return <main>
+    <nav className="nav"><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><div className="navright"><span className="status"><i/> AI STUDIO</span><button className="lang" onClick={() => setLang(lang === "fr" ? "en" : "fr")}>{lang === "fr" ? "🇬🇧 EN" : "🇫🇷 FR"}</button></div></nav>
+    <section className="hero"><div className="eyebrow"><span/> {t.badge}</div><h1>{t.title.split(" ").slice(0, -1).join(" ")} <em>{t.title.split(" ").slice(-1)}</em></h1><p>{t.sub}</p><a className="primary" href="#analyzer">{t.analyze} <b>↗</b></a><div className="platforms"><span>SUPPORTED PLATFORMS</span><b>TikTok</b><b>Instagram Reels</b><b>YouTube Shorts</b></div></section>
+    <section id="analyzer" className="workspace"><div className="sectionhead"><div><div className="eyebrow">01 / ANALYSE</div><h2>{t.analyze}</h2></div><span className="tag">BETA</span></div>
+      <div className="panel"><div className="field"><label>{t.platform}</label><div className="choices">{["TikTok", "Instagram Reels", "YouTube Shorts"].map(p => <button key={p} onClick={() => setPlatform(p)} className={platform === p ? "selected" : ""}>{p}</button>)}</div></div>
+        <div className="field"><label>{t.upload}</label><label className="upload"><input type="file" accept="video/mp4,video/quicktime,video/*" onChange={e => { setFile(e.target.files?.[0] || null); setReport(null); setError(""); }} /><span className="uploadicon">＋</span><strong>{file ? file.name : t.drop}</strong><small>MP4, MOV · Vidéo depuis ton appareil</small></label></div>
+        <div className="field"><label>{t.goal}</label><select value={goal} onChange={e => setGoal(e.target.value)}>{t.goals.map(g => <option key={g}>{g}</option>)}</select></div>
+        <button className="primary full" disabled={!file || loading} onClick={runAnalysis}>{loading ? t.scanning : t.run} <b>↗</b></button>
+        {error && <p className="error">{error}</p>}
+        {report && <div className="result"><div className="resulttop"><div><div className="eyebrow">{t.result}</div><h3>{file?.name}</h3><small>{platform} · {goal}</small></div><span className="tag">LOCAL SCAN</span></div><p className="notice">{t.resultSub}</p>
+          <div className="metrics"><div><b>{formatTime(report.duration)}</b><span>{t.duration}</span></div><div><b>{report.width}×{report.height}</b><span>{t.resolution}</span></div><div><b>{report.ratio === "vertical" ? "9:16*" : report.ratio === "horizontal" ? "16:9*" : "1:1*"}</b><span>{t.format}</span></div></div>
+          <div className="metrics"><div><b>{report.variation}/100</b><span>{t.variation}</span></div><div><b>{report.brightness}/255</b><span>{t.brightness}</span></div><div><b>{report.duration > 60 ? "> 1 min" : "≤ 1 min"}</b><span>{t.duration}</span></div></div>
+          <h4>{lang === "fr" ? "Conseils basés sur les mesures" : "Measurement-based tips"}</h4><ul className="tips">{tips.map((tip, i) => <li key={i}>{tip}</li>)}</ul>
+          <small>* Ratio indicatif selon l’orientation de la vidéo. Les changements visuels sont estimés sur quelques images échantillonnées.</small>
+        </div>}
+      </div><p className="disclaimer">{t.note}</p>
+    </section>
+    <section className="features"><div className="eyebrow">02 / INSIGHTS</div><h2>{t.features}</h2><div className="featuregrid"><article><span>◉</span><h3>{t.f1}</h3><p>Comprends si les premières secondes donnent envie de rester.</p></article><article><span>⌁</span><h3>{t.f2}</h3><p>Repère les longueurs et les changements de rythme.</p></article><article><span>✳</span><h3>{t.f3}</h3><p>Reçois des pistes concrètes adaptées à ton objectif.</p></article><article><span>↗</span><h3>{t.f4}</h3><p>Prépare des idées de titres, descriptions et hashtags.</p></article></div></section>
+    <section className="history"><div><div className="eyebrow">03 / ARCHIVES</div><h2>{t.history}</h2></div><p>{t.empty}</p></section><footer><a className="brand" href="#"><span className="logo">V</span> VIRAL<span className="muted">ANALYZER</span><span className="ai">AI</span></a><span>© 2026 · Built for creators</span></footer>
+  </main>;
 }
