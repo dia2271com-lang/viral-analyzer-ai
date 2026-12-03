@@ -3,12 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-type Task = "script" | "ideas" | "coach";
+type Task = "script" | "ideas" | "coach" | "video";
 
 const instructions: Record<Task, string> = {
   script: "Tu es un scénariste spécialisé dans les vidéos courtes verticales. Écris un script original et concret dans la langue demandée. Respecte strictement l'histoire et les faits fournis, n'invente pas de témoignages réels. Structure: titre, accroche des 3 premières secondes, scènes ou déroulement avec dialogues si demandé, conclusion, appel à l'action et conseil de tournage. Adapte la longueur à la durée demandée. Pas de promesse de viralité.",
   ideas: "Tu es un stratège éditorial pour TikTok, Instagram Reels et YouTube Shorts. Propose exactement 6 idées distinctes, précises et tournables avec un téléphone. Pour chaque idée: un titre, un angle original, une accroche possible et un déroulement en une phrase. Respecte le thème et le public indiqués. N'affirme jamais qu'une idée est une tendance actuelle si aucune donnée de tendance n'est fournie. Pas de promesse de vues.",
   coach: "Tu es un coach pédagogique pour créateurs de vidéos courtes. Réponds précisément à la question, utilise le contexte fourni, explique les raisons et propose des actions concrètes et réalistes. N'invente pas de statistiques ni de données de compte. Distingue clairement les hypothèses des faits et ne garantis jamais la viralité."
+  video: "Tu es un analyste de contenu vidéo court. Analyse uniquement la transcription et les mesures techniques fournies. Évalue l’accroche, la clarté du message, la progression, le rythme narratif, l’intérêt pour le public et l’appel à l’action. Cite de très courts extraits exacts pour justifier tes remarques. Donne 3 points forts, 3 améliorations prioritaires et une nouvelle accroche concrète. Ne prétends pas voir les images ni écouter l’audio. N’invente aucune statistique et ne promets pas de viralité."
 };
 
 export async function POST(request: NextRequest) {
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
     const task = body?.task as Task;
     const language = body?.language === "en" ? "English" : "French";
     const input = body?.input;
-    if (!["script", "ideas", "coach"].includes(task) || !input || typeof input !== "object") {
+    if (!["script", "ideas", "coach", "video"].includes(task) || !input || typeof input !== "object") {
       return NextResponse.json({ error: "Demande invalide." }, { status: 400 });
     }
 
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
           { role: "user", content: userContent }
         ],
         temperature: 0.7,
-        max_completion_tokens: task === "script" ? 1400 : task === "ideas" ? 1200 : 1000
+        max_completion_tokens: task === "script" ? 1400 : task === "ideas" ? 1200 : task === "video" ? 1200 : 1000
       }),
       signal: AbortSignal.timeout(50000)
     });
