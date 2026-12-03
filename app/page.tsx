@@ -175,7 +175,7 @@ export default function Home() {
     const lines = fr
       ? [`TITRE : ${topic} — ce qu’il faut retenir`, `ACCROCHE (0–3 s) : ${hook}`, `DÉROULEMENT :`, `1. Présente le problème ou la question que rencontre ${audience}.`, `2. Explique une idée principale sur ${topic} avec un exemple concret.`, `3. Donne un conseil simple que le public peut appliquer.`, `CONCLUSION : Résume l’idée en une phrase mémorable.`, `APPEL À L’ACTION : « Dis-moi en commentaire ce que tu en penses et abonne-toi pour la suite. »`, `CONSEIL DE TOURNAGE : parle naturellement, montre un exemple à l’écran et change de plan au moment de l’exemple.`, `FORMAT : ${scriptLength} · Ton : ${scriptTone}`]
       : [`TITLE: ${topic} — what you should know`, `HOOK (0–3 sec): ${hook}`, `BODY:`, `1. Introduce a problem or question your audience (${audience}) faces.`, `2. Explain one key idea about ${topic} with a concrete example.`, `3. Give viewers one simple tip they can apply.`, `ENDING: Sum up the main idea in one memorable sentence.`, `CALL TO ACTION: “Tell me what you think in the comments and follow for more.”`, `FILMING TIP: speak naturally, show an example on screen and change the shot when presenting it.`, `LENGTH: ${scriptLength} · Tone: ${scriptTone}`];
-    setScriptGenerated(lines.join("\\n"));
+    setScriptGenerated(lines.join("\n"));
   };
 
   const generateIdeas = () => {
