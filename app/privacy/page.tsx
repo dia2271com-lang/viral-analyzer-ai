@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: "Informations sur les données traitées par Viral Analyzer AI.",
 };
 
-const updated = "3 décembre 2026";
+const updated = "4 décembre 2026";
 
 export default function PrivacyPage() {
   return (
@@ -16,7 +16,7 @@ export default function PrivacyPage() {
       <p>Cette politique explique quelles informations Viral Analyzer AI traite lorsque vous utilisez le site et ses outils d'analyse de contenus. Contact : <a href="mailto:aly6268.com@gmail.com" style={{color:"#c6aaff"}}>aly6268.com@gmail.com</a>.</p>
 
       <h2>1. Fonctionnement actuel du service</h2>
-      <p>Viral Analyzer AI est un outil d'aide à la création et à l'analyse de vidéos courtes. À la date indiquée ci-dessus, l'application ne propose pas encore de connexion à un compte TikTok ni d'accès automatisé aux données privées d'un profil TikTok. Les informations de profil saisies manuellement sont utilisées pour produire un diagnostic indicatif.</p>
+      <p>Viral Analyzer AI est un outil d'aide à la création et à l'analyse de vidéos courtes. Le flux de connexion TikTok est en cours de configuration et n'est pas encore activé pour les utilisateurs. Lorsqu'il sera activé et autorisé par TikTok, il demandera le consentement pour les portées user.info.basic et video.list. Il pourra traiter les informations de profil de base et les vidéos publiques autorisées par TikTok, mais ne donne pas accès aux statistiques privées non prévues par les portées approuvées. Les diagnostics saisis manuellement restent disponibles indépendamment de cette intégration.</p>
 
       <h2>2. Informations traitées</h2>
       <ul>
@@ -27,7 +27,10 @@ export default function PrivacyPage() {
         <li><strong>Données techniques :</strong> l'hébergeur du site peut traiter des données techniques nécessaires à la sécurité, au fonctionnement et au diagnostic du service, comme l'adresse IP, les informations du navigateur et les journaux de requêtes.</li>
       </ul>
 
-      <h2>3. Prestataires</h2>
+      <h2>3. Connexion TikTok et sécurité des jetons</h2>
+      <p>Si la connexion TikTok est activée, les jetons d'accès et de renouvellement nécessaires à l'API sont chiffrés avant leur enregistrement dans un schéma privé de Supabase. Ils sont traités uniquement côté serveur et ne sont pas exposés au navigateur. La connexion ne sera possible qu'après configuration des identifiants serveur et validation des autorisations requises par TikTok.</p>
+
+      <h2>4. Prestataires</h2>
       <p>Le site est hébergé par Vercel. Les fonctions d'intelligence artificielle utilisent l'API Groq. Les données envoyées à ces prestataires sont soumises à leurs propres conditions et politiques de confidentialité. Consultez leurs politiques avant d'envoyer des informations personnelles ou confidentielles. Nous ne contrôlons pas leurs pratiques indépendantes de traitement.</p>
 
       <h2>4. Finalités</h2>
