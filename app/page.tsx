@@ -460,7 +460,7 @@ export default function Home() {
         {activeTab === "profile" && <section className="content-page">
           <div className="eyebrow">PROFILE / 02</div>
           <h1>{lang === "fr" ? "Analyse de ton profil" : "Profile analysis"}</h1>
-          <p>{lang === "fr" ? "Renseigne les informations visibles de ton compte pour obtenir un diagnostic et des pistes d’amélioration. Aucun accès à ton compte n’est demandé." : "Enter visible account information to get a review and improvement ideas. No account access is required."}</p>
+          <p>{lang === "fr" ? "Connecte TikTok lorsque la configuration serveur sera terminée, ou renseigne manuellement les informations visibles de ton compte." : "Connect TikTok once server setup is complete, or manually enter the visible information from your account."}</p>
           {tiktokNotice && <p className="notice">{tiktokNotice}</p>}
           <div className="panel">
             <div className="field">
