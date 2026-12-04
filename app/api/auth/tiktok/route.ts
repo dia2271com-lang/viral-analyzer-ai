@@ -15,7 +15,7 @@ export async function GET() {
   const authorizeUrl = new URL("https://www.tiktok.com/v2/auth/authorize/");
   authorizeUrl.searchParams.set("client_key", clientKey);
   authorizeUrl.searchParams.set("response_type", "code");
-  authorizeUrl.searchParams.set("scope", "user.info.basic,video.list");
+  authorizeUrl.searchParams.set("scope", "user.info.basic,user.info.profile,user.info.stats,video.list");
   authorizeUrl.searchParams.set("redirect_uri", redirectUri);
   authorizeUrl.searchParams.set("state", state);
 
