@@ -4,6 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 type Lang = "fr" | "en";
 type AudioReport = { averageLevel: number; silencePercent: number; };
 type HistoryEntry = { id: string; name: string; platform: string; goal: string; duration: number; date: string; variation: number; brightness: number; };
+type TikTokData = {
+  profile: { display_name?: string; username?: string; avatar_url?: string; bio_description?: string; profile_deep_link?: string; is_verified?: boolean; follower_count?: number; following_count?: number; likes_count?: number; video_count?: number } | null;
+  videos: Array<{ id: string; title?: string; video_description?: string; cover_image_url?: string; share_url?: string; embed_link?: string; duration?: number; create_time?: number; view_count?: number; like_count?: number; comment_count?: number; share_count?: number }>;
+  fetchedAt: string;
+  hasMore: boolean;
+};
 type VideoReport = {
   audio: AudioReport | null;
   duration: number;
@@ -155,6 +161,9 @@ export default function Home() {
   const [profileGoal, setProfileGoal] = useState("Développer mon audience");
   const [profileDone, setProfileDone] = useState(false);
   const [tiktokNotice, setTiktokNotice] = useState("");
+  const [tiktokData, setTiktokData] = useState<TikTokData | null>(null);
+  const [tiktokDataLoading, setTiktokDataLoading] = useState(false);
+  const [tiktokDataError, setTiktokDataError] = useState("");
   const [scriptTopic, setScriptTopic] = useState("");
   const [scriptAudience, setScriptAudience] = useState("");
   const [scriptTone, setScriptTone] = useState("Inspirant");
@@ -271,6 +280,38 @@ export default function Home() {
       const saved = localStorage.getItem("viral-analyzer-history-v1");
       if (saved) setHistory(JSON.parse(saved) as HistoryEntry[]);
     } catch { setHistory([]); }
+  }, []);
+  const loadTikTokData = async () => {
+    setTiktokDataLoading(true);
+    setTiktokDataError("");
+    try {
+      const response = await fetch("/api/tiktok/data", { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || (lang === "fr" ? "Impossible de récupérer les données TikTok." : "Could not load TikTok data."));
+      setTiktokData(data as TikTokData);
+    } catch (e) {
+      setTiktokDataError(e instanceof Error ? e.message : (lang === "fr" ? "Erreur de lecture TikTok." : "TikTok data error."));
+    } finally {
+      setTiktokDataLoading(false);
+    }
+  };
+  useEffect(() => {
+    let active = true;
+    fetch("/api/tiktok/data", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) {
+          if (response.status !== 401 && active) {
+            const data = await response.json().catch(() => ({}));
+            setTiktokDataError(data.error || "TikTok data is unavailable.");
+          }
+          return null;
+        }
+        return response.json();
+      })
+      .then(data => { if (active && data) setTiktokData(data as TikTokData); })
+      .catch(() => {})
+      .finally(() => { if (active) setTiktokDataLoading(false); });
+    return () => { active = false; };
   }, []);
   useEffect(() => {
     const status = new URLSearchParams(window.location.search).get("tiktok");
@@ -460,15 +501,50 @@ export default function Home() {
         {activeTab === "profile" && <section className="content-page">
           <div className="eyebrow">PROFILE / 02</div>
           <h1>{lang === "fr" ? "Analyse de ton profil" : "Profile analysis"}</h1>
-          <p>{lang === "fr" ? "Connecte TikTok lorsque la configuration serveur sera terminée, ou renseigne manuellement les informations visibles de ton compte." : "Connect TikTok once server setup is complete, or manually enter the visible information from your account."}</p>
+          <p>{lang === "fr" ? "Connecte ton compte TikTok pour afficher les informations de profil, les statistiques autorisées et tes vidéos publiques." : "Connect your TikTok account to display available profile information, authorized statistics and public videos."}</p>
           {tiktokNotice && <p className="notice">{tiktokNotice}</p>}
           <div className="panel">
             <div className="field">
               <label>{lang === "fr" ? "Connexion TikTok" : "TikTok connection"}</label>
               <a className="primary full" href="/api/auth/tiktok">{lang === "fr" ? "Connecter mon compte TikTok" : "Connect my TikTok account"} ↗</a>
-              <small className="fieldhint">{lang === "fr" ? "L’accès est demandé via TikTok. Les jetons sont chiffrés et conservés côté serveur." : "Access is requested through TikTok. Tokens are encrypted and stored server-side."}</small>
+              <small className="fieldhint">{lang === "fr" ? "L’accès est demandé via TikTok. Les jetons sont chiffrés côté serveur ; seules les données autorisées sont affichées." : "Access is requested through TikTok. Tokens are encrypted server-side; only authorized data is displayed."}</small>
             </div>
           </div>
+          {(tiktokData || tiktokDataLoading || tiktokDataError) && <div className="panel">
+            <div className="resulttop">
+              <div><div className="eyebrow">TIKTOK / DISPLAY API</div><h3>{lang === "fr" ? "Données de ton compte" : "Your account data"}</h3></div>
+              <button className="secondary" onClick={loadTikTokData} disabled={tiktokDataLoading}>{tiktokDataLoading ? (lang === "fr" ? "Chargement…" : "Loading…") : (lang === "fr" ? "Actualiser" : "Refresh")}</button>
+            </div>
+            {tiktokDataError && <p className="error">{tiktokDataError}</p>}
+            {tiktokData?.profile && <>
+              <div className="metrics">
+                <div><b>{Number(tiktokData.profile.follower_count ?? 0).toLocaleString()}</b><span>{lang === "fr" ? "Abonnés" : "Followers"}</span></div>
+                <div><b>{Number(tiktokData.profile.likes_count ?? 0).toLocaleString()}</b><span>{lang === "fr" ? "J'aime reçus" : "Likes received"}</span></div>
+                <div><b>{Number(tiktokData.profile.video_count ?? 0).toLocaleString()}</b><span>{lang === "fr" ? "Vidéos" : "Videos"}</span></div>
+              </div>
+              <div className="metrics">
+                <div><b>{Number(tiktokData.profile.following_count ?? 0).toLocaleString()}</b><span>{lang === "fr" ? "Abonnements" : "Following"}</span></div>
+                <div><b>{tiktokData.profile.is_verified ? "✓" : "—"}</b><span>{lang === "fr" ? "Compte vérifié" : "Verified account"}</span></div>
+                <div><b>{tiktokData.videos.length}</b><span>{lang === "fr" ? "Vidéos chargées" : "Videos loaded"}</span></div>
+              </div>
+              <p><strong>{tiktokData.profile.display_name || tiktokData.profile.username || "TikTok"}</strong>{tiktokData.profile.username ? " · @" + tiktokData.profile.username : ""}</p>
+              {tiktokData.profile.bio_description && <p>{tiktokData.profile.bio_description}</p>}
+              {tiktokData.profile.profile_deep_link && <a href={tiktokData.profile.profile_deep_link} target="_blank" rel="noreferrer" className="secondary">{lang === "fr" ? "Voir le profil TikTok" : "View TikTok profile"} ↗</a>}
+            </>}
+            {tiktokData?.videos?.length ? <div className="idea-list">
+              {tiktokData.videos.map(video => <article key={video.id}>
+                {video.cover_image_url && <img src={video.cover_image_url} alt="" style={{width:"100%",maxWidth:220,borderRadius:12,objectFit:"cover"}} />}
+                <b>{video.title || video.video_description || (lang === "fr" ? "Vidéo TikTok" : "TikTok video")}</b>
+                <div className="metrics">
+                  <div><b>{Number(video.view_count ?? 0).toLocaleString()}</b><span>{lang === "fr" ? "Vues" : "Views"}</span></div>
+                  <div><b>{Number(video.like_count ?? 0).toLocaleString()}</b><span>{lang === "fr" ? "J'aime" : "Likes"}</span></div>
+                  <div><b>{Number(video.comment_count ?? 0).toLocaleString()}</b><span>{lang === "fr" ? "Commentaires" : "Comments"}</span></div>
+                </div>
+                {video.share_url && <a href={video.share_url} target="_blank" rel="noreferrer" className="secondary">{lang === "fr" ? "Ouvrir la vidéo" : "Open video"} ↗</a>}
+              </article>)}
+            </div> : tiktokData && <p>{lang === "fr" ? "Aucune vidéo publique n'a été retournée par TikTok." : "TikTok returned no public videos."}</p>}
+            {tiktokData?.fetchedAt && <small className="fieldhint">{lang === "fr" ? "Données récupérées le " : "Data fetched at "}{new Date(tiktokData.fetchedAt).toLocaleString(lang === "fr" ? "fr-FR" : "en-US")}</small>}
+          </div>}
           <div className="panel">
             <div className="field"><label>{lang === "fr" ? "Nom du compte (facultatif)" : "Account name (optional)"}</label><input value={profileName} onChange={e => setProfileName(e.target.value)} placeholder="@moncompte" /></div>
             <div className="field"><label>{lang === "fr" ? "Plateforme" : "Platform"}</label><select value={platform} onChange={e => setPlatform(e.target.value)}><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></div>
