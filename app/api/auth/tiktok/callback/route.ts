@@ -1,4 +1,4 @@
-import { createCipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createHmac, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -12,6 +12,14 @@ function encryptToken(value: string, encodedKey: string): string {
   const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [iv, tag, encrypted].map((part) => part.toString("base64url")).join(".");
+}
+
+function signedSession(openId: string, encodedKey: string): string {
+  const expires = String(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  const payload = `${openId}.${expires}`;
+  const key = Buffer.from(encodedKey, "base64");
+  const signature = createHmac("sha256", key).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
 }
 
 function homeUrl(status: string) {
@@ -97,7 +105,12 @@ export async function GET(request: NextRequest) {
     });
 
     if (!stored.ok) return redirect("storage_error");
-    return redirect("connected");
+    const response = NextResponse.redirect(homeUrl("connected"));
+    response.cookies.delete("tiktok_oauth_state");
+    response.cookies.set("tiktok_session", signedSession(token.open_id, encryptionKey), {
+      httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 24 * 60 * 60,
+    });
+    return response;
   } catch {
     return redirect("connection_error");
   }
