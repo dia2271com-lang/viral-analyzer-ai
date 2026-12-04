@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: "Conditions d'utilisation de Viral Analyzer AI.",
 };
 
-const updated = "3 décembre 2026";
+const updated = "4 décembre 2026";
 
 export default function TermsPage() {
   return (
@@ -20,7 +20,7 @@ export default function TermsPage() {
 
       <h2>2. Fonctionnalités et limites</h2>
       <p>Les résultats sont des suggestions automatisées à vérifier par l'utilisateur. Ils peuvent être incomplets, inexacts ou inadaptés. Une analyse basée sur une transcription ne constitue pas une analyse exhaustive de toutes les images, sons ou réactions du public. Les indicateurs locaux du navigateur sont des mesures techniques approximatives.</p>
-      <p>Le service ne garantit ni vues, ni abonnés, ni revenus, ni viralité, ni croissance d'un compte. Il ne représente pas TikTok, Instagram, YouTube ou leurs sociétés affiliées. À la date de mise à jour, la connexion à un compte TikTok et la lecture automatisée des données d'un profil ne sont pas disponibles.</p>
+      <p>Le service ne garantit ni vues, ni abonnés, ni revenus, ni viralité, ni croissance d'un compte. Il ne représente pas TikTok, Instagram, YouTube ou leurs sociétés affiliées. Le flux de connexion TikTok est en cours de configuration et ne sera disponible qu'après ajout des paramètres serveur et validation des autorisations nécessaires par TikTok. Lorsqu'il sera activé, il pourra utiliser les portées approuvées user.info.basic et video.list pour les informations de profil de base et les vidéos publiques autorisées. Il ne garantit pas l'accès aux statistiques privées.</p>
 
       <h2>3. Utilisation autorisée</h2>
       <p>Vous devez utiliser le service conformément aux lois applicables, aux droits d'auteur, aux droits à l'image et aux conditions des plateformes concernées. Vous devez disposer des droits ou autorisations nécessaires pour les vidéos, audios, textes et autres contenus que vous soumettez.</p>
