@@ -154,6 +154,7 @@ export default function Home() {
   const [profilePosts, setProfilePosts] = useState("3");
   const [profileGoal, setProfileGoal] = useState("Développer mon audience");
   const [profileDone, setProfileDone] = useState(false);
+  const [tiktokNotice, setTiktokNotice] = useState("");
   const [scriptTopic, setScriptTopic] = useState("");
   const [scriptAudience, setScriptAudience] = useState("");
   const [scriptTone, setScriptTone] = useState("Inspirant");
@@ -270,6 +271,22 @@ export default function Home() {
       const saved = localStorage.getItem("viral-analyzer-history-v1");
       if (saved) setHistory(JSON.parse(saved) as HistoryEntry[]);
     } catch { setHistory([]); }
+  }, []);
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get("tiktok");
+    if (!status) return;
+    setActiveTab("profile");
+    const messages: Record<string, string> = {
+      connected: lang === "fr" ? "Compte TikTok autorisé. Les jetons ont été enregistrés de façon chiffrée." : "TikTok account authorized. Tokens were stored encrypted.",
+      setup_required: lang === "fr" ? "La configuration serveur TikTok/Supabase est incomplète." : "TikTok/Supabase server configuration is incomplete.",
+      denied: lang === "fr" ? "L’autorisation TikTok a été annulée ou refusée." : "TikTok authorization was cancelled or denied.",
+      invalid_state: lang === "fr" ? "Vérification de sécurité échouée. Recommence la connexion." : "Security check failed. Please restart the connection.",
+      token_error: lang === "fr" ? "TikTok n’a pas délivré de jetons valides." : "TikTok did not return valid tokens.",
+      storage_error: lang === "fr" ? "La connexion TikTok a réussi, mais l’enregistrement sécurisé a échoué." : "TikTok authorization succeeded, but secure storage failed.",
+      connection_error: lang === "fr" ? "Impossible de terminer la connexion. Réessaie plus tard." : "Could not complete the connection. Try again later."
+    };
+    setTiktokNotice(messages[status] || (lang === "fr" ? "État de connexion TikTok inconnu." : "Unknown TikTok connection status."));
+    window.history.replaceState({}, "", window.location.pathname);
   }, []);
   const t = useMemo(() => lang === "fr" ? {
     badge: "TON COACH VIDÉO IA", title: "Fais grandir tes vidéos.", sub: "Analyse tes vidéos courtes et découvre comment capter l’attention, garder ton audience et améliorer tes contenus.",
@@ -444,6 +461,14 @@ export default function Home() {
           <div className="eyebrow">PROFILE / 02</div>
           <h1>{lang === "fr" ? "Analyse de ton profil" : "Profile analysis"}</h1>
           <p>{lang === "fr" ? "Renseigne les informations visibles de ton compte pour obtenir un diagnostic et des pistes d’amélioration. Aucun accès à ton compte n’est demandé." : "Enter visible account information to get a review and improvement ideas. No account access is required."}</p>
+          {tiktokNotice && <p className="notice">{tiktokNotice}</p>}
+          <div className="panel">
+            <div className="field">
+              <label>{lang === "fr" ? "Connexion TikTok" : "TikTok connection"}</label>
+              <a className="primary full" href="/api/auth/tiktok">{lang === "fr" ? "Connecter mon compte TikTok" : "Connect my TikTok account"} ↗</a>
+              <small className="fieldhint">{lang === "fr" ? "L’accès est demandé via TikTok. Les jetons sont chiffrés et conservés côté serveur." : "Access is requested through TikTok. Tokens are encrypted and stored server-side."}</small>
+            </div>
+          </div>
           <div className="panel">
             <div className="field"><label>{lang === "fr" ? "Nom du compte (facultatif)" : "Account name (optional)"}</label><input value={profileName} onChange={e => setProfileName(e.target.value)} placeholder="@moncompte" /></div>
             <div className="field"><label>{lang === "fr" ? "Plateforme" : "Platform"}</label><select value={platform} onChange={e => setPlatform(e.target.value)}><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></div>
