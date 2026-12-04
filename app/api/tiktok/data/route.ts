@@ -1,4 +1,4 @@
-import { createDecipheriv, createHmac, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -55,6 +55,14 @@ async function supabaseRpc<T>(name: string, body: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function encryptToken(value: string, encodedKey: string): string {
+  const key = Buffer.from(encodedKey, "base64");
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("base64url")).join(".");
+}
+
 async function refreshAccessToken(connection: Connection, encryptionKey: string): Promise<string> {
   if (Date.parse(connection.refresh_token_expires_at) <= Date.now()) {
     throw new Error("TikTok session expired. Reconnect your account.");
@@ -81,16 +89,24 @@ async function refreshAccessToken(connection: Connection, encryptionKey: string)
     throw new Error("TikTok session expired. Reconnect your account.");
   }
 
-  const stored = await supabaseRpc<unknown>("store_tiktok_connection", {
-    p_tiktok_open_id: connection.tiktok_open_id,
-    p_display_name: connection.display_name,
-    p_access_token_encrypted: (await import("node:crypto")).randomBytes(0).toString("base64") || "",
-    p_refresh_token_encrypted: "",
-    p_access_token_expires_at: new Date().toISOString(),
-    p_refresh_token_expires_at: new Date().toISOString(),
-    p_scopes: connection.scopes || [],
-  }).catch(() => null);
-  void stored;
+  const base = process.env.SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !secret) throw new Error("Storage configuration unavailable.");
+  const stored = await fetch(`${base.replace(/\\/$/, "")}/rest/v1/rpc/store_tiktok_connection`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}` },
+    body: JSON.stringify({
+      p_tiktok_open_id: connection.tiktok_open_id,
+      p_display_name: connection.display_name,
+      p_access_token_encrypted: encryptToken(token.access_token, encryptionKey),
+      p_refresh_token_encrypted: encryptToken(token.refresh_token, encryptionKey),
+      p_access_token_expires_at: new Date(Date.now() + Number(token.expires_in || 86400) * 1000).toISOString(),
+      p_refresh_token_expires_at: new Date(Date.now() + Number(token.refresh_expires_in || 0) * 1000).toISOString(),
+      p_scopes: String(token.scope || (connection.scopes || []).join(",")).split(",").filter(Boolean),
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!stored.ok) throw new Error("Could not update the encrypted TikTok session.");
   return token.access_token as string;
 }
 
@@ -112,10 +128,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Certaines autorisations manquent. Reconnecte TikTok après leur activation." }, { status: 403 });
     }
 
-    if (Date.parse(connection.access_token_expires_at) <= Date.now()) {
-      return NextResponse.json({ error: "La session TikTok a expiré. Reconnecte ton compte pour actualiser l'accès." }, { status: 401 });
-    }
-    const accessToken = decryptToken(connection.access_token_encrypted, encryptionKey);
+    const accessToken = Date.parse(connection.access_token_expires_at) <= Date.now()
+      ? await refreshAccessToken(connection, encryptionKey)
+      : decryptToken(connection.access_token_encrypted, encryptionKey);
 
     const profileUrl = new URL("https://open.tiktokapis.com/v2/user/info/");
     profileUrl.searchParams.set("fields", "open_id,avatar_url,display_name,bio_description,profile_deep_link,is_verified,username,follower_count,following_count,likes_count,video_count");
