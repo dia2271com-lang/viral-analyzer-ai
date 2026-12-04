@@ -92,7 +92,7 @@ async function refreshAccessToken(connection: Connection, encryptionKey: string)
   const base = process.env.SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !secret) throw new Error("Storage configuration unavailable.");
-  const stored = await fetch(`${base.replace(/\\/$/, "")}/rest/v1/rpc/store_tiktok_connection`, {
+  const stored = await fetch(`${base.replace(/\/$/, "")}/rest/v1/rpc/store_tiktok_connection`, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: secret, Authorization: `Bearer ${secret}` },
     body: JSON.stringify({
