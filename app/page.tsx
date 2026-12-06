@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase } from "../lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
 type Section = "overview" | "clients" | "products" | "orders" | "expenses";
