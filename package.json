@@ -1,6 +1,6 @@
 {
   "name": "business-manager-ai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "next": "15.5.9",
     "react": "19.1.1",
     "react-dom": "19.1.1"
