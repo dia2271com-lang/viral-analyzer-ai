@@ -41,3 +41,39 @@
 
 /* Make order status control clearly visible and tappable on mobile Safari */
 .table-wrap select.status-select{display:block!important;width:150px!important;min-width:150px!important;min-height:40px!important;padding:8px 10px!important;border:1px solid #16845b!important;border-radius:8px!important;background-color:#fff!important;color:#17251f!important;font-size:12px!important;line-height:1.3!important;opacity:1!important;visibility:visible!important;-webkit-appearance:menulist!important;appearance:auto!important;}
+
+
+/* Printable order invoices */
+.invoice-button{display:block;margin-top:7px;border:1px solid #cfe7d8;background:#f2faf5;color:#14734f;border-radius:7px;padding:7px 9px;font-size:10px;font-weight:800;white-space:nowrap}
+.invoice-overlay{position:fixed;inset:0;z-index:30;background:#17251f99;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:22px}
+.invoice-sheet{width:min(100%,760px);min-height:650px;background:#fff;border-radius:12px;padding:34px;box-shadow:0 20px 70px #0003}
+.invoice-toolbar{display:flex;justify-content:space-between;gap:10px;margin-bottom:30px}
+.invoice-heading{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:24px}
+.invoice-heading h2{font:800 23px Manrope,sans-serif;margin:8px 0 5px}
+.invoice-heading p{font-size:10px;color:var(--muted);margin:0}
+.invoice-number{text-align:right;display:grid;align-content:start;gap:6px;font-size:11px}
+.invoice-number strong{font-size:9px;color:var(--muted);letter-spacing:1px}
+.invoice-number small{color:var(--muted)}
+.invoice-parties{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:25px 0}
+.invoice-parties div{display:grid;gap:7px}
+.invoice-parties small{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.8px}
+.invoice-parties strong{font-size:12px;overflow-wrap:anywhere}
+.invoice-table{margin-top:5px}
+.invoice-table th,.invoice-table td{padding:13px 10px}
+.invoice-table td{font-size:11px}
+.invoice-total{display:flex;justify-content:space-between;align-items:center;margin:25px 0 0 auto;padding:16px 0;border-top:1px solid var(--line);width:min(100%,300px);font-size:12px}
+.invoice-total strong{font:800 20px Manrope}
+.invoice-empty,.invoice-notes{font-size:10px;color:var(--muted);padding:10px 0}
+.invoice-thanks{margin-top:35px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:var(--green);font-size:11px;font-weight:700}
+@media(max-width:600px){.invoice-overlay{padding:8px}.invoice-sheet{padding:18px;min-height:calc(100vh - 16px)}.invoice-heading h2{font-size:18px}.invoice-parties{gap:12px}.invoice-toolbar .primary-button{font-size:9px;padding:9px}.invoice-table th,.invoice-table td{padding:10px 6px;font-size:9px}}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff!important}
+  body *{visibility:hidden!important}
+  .invoice-overlay,.invoice-overlay *{visibility:visible!important}
+  .invoice-overlay{position:absolute!important;inset:0!important;padding:0!important;background:#fff!important;overflow:visible!important;display:block!important}
+  .invoice-sheet{width:100%!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+  .invoice-toolbar{display:none!important}
+  .invoice-heading,.invoice-parties,.invoice-table,.invoice-total,.invoice-notes,.invoice-thanks{break-inside:avoid}
+  .invoice-table{white-space:normal!important}
+}
