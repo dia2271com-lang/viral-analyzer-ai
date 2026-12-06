@@ -183,8 +183,9 @@ export default function Home() {
 
   async function updateOrderStatus(order: Order, status: Order["status"]) {
     if (!supabase) return;
-    const { error } = await supabase.from("bmai_orders").update({ status, updated_at: new Date().toISOString() }).eq("id", order.id);
-    if (error) setNotice(error.message); else { setNotice("Statut de commande mis à jour."); await loadWorkspace(); }
+    const { error } = await supabase.rpc("bmai_set_order_status", { p_order_id: order.id, p_status: status });
+    if (error) setNotice(error.message);
+    else { setNotice(status === "cancelled" ? "Commande annulée et stock restitué." : "Statut de commande mis à jour."); await loadWorkspace(); }
   }
 
   async function addExpense(event: FormEvent<HTMLFormElement>) {
