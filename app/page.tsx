@@ -53,18 +53,20 @@ export default function Home() {
 
   const loadWorkspace = useCallback(async () => {
     if (!supabase) return;
-    const [clientResult, productResult, orderResult, expenseResult] = await Promise.all([
+    const [clientResult, productResult, orderResult, expenseResult, settingsResult] = await Promise.all([
       supabase.from("bmai_clients").select("*").order("created_at", { ascending: false }),
       supabase.from("bmai_products").select("*").order("created_at", { ascending: false }),
       supabase.from("bmai_orders").select("*, bmai_clients(full_name)").order("created_at", { ascending: false }),
       supabase.from("bmai_expenses").select("*").order("spent_on", { ascending: false }),
+      supabase.from("bmai_settings").select("currency").maybeSingle(),
     ]);
-    const firstError = clientResult.error || productResult.error || orderResult.error || expenseResult.error;
+    const firstError = clientResult.error || productResult.error || orderResult.error || expenseResult.error || settingsResult.error;
     if (firstError) { setNotice("Chargement impossible : " + firstError.message); return; }
     setClients((clientResult.data || []) as Client[]);
     setProducts((productResult.data || []) as Product[]);
     setOrders((orderResult.data || []) as Order[]);
     setExpenses((expenseResult.data || []) as Expense[]);
+    if (settingsResult.data?.currency) setCurrency(settingsResult.data.currency as Currency);
   }, [supabase]);
 
   useEffect(() => {
@@ -74,16 +76,17 @@ export default function Home() {
       if (!active) return;
       setUser(data.session?.user ?? null);
       setLoading(false);
-      if (data.session?.user) void loadWorkspace();
+      // The user-dependent effect below loads private data after auth state settles.
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       setUser(session?.user ?? null);
-      if (session?.user) void loadWorkspace();
-      else { setClients([]); setProducts([]); setOrders([]); setExpenses([]); }
+      if (!session?.user) { setClients([]); setProducts([]); setOrders([]); setExpenses([]); }
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [supabase, loadWorkspace]);
+
+  useEffect(() => { if (user) void loadWorkspace(); }, [user, loadWorkspace]);
 
   const confirmedRevenue = useMemo(() => orders.filter(o => o.status === "completed").reduce((sum, o) => sum + Number(o.total_amount), 0), [orders]);
   const expenseTotal = useMemo(() => expenses.reduce((sum, e) => sum + Number(e.amount), 0), [expenses]);
@@ -108,6 +111,17 @@ export default function Home() {
   }
 
   async function signOut() { if (supabase) await supabase.auth.signOut(); }
+
+  async function changeCurrency(next: Currency) {
+    if (!supabase || !user) return;
+    if (products.length + orders.length + expenses.length > 0) {
+      setNotice("La devise est verrouillée après la première saisie pour éviter de fausser vos montants.");
+      return;
+    }
+    const { error } = await supabase.from("bmai_settings").upsert({ user_id: user.id, currency: next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) setNotice(error.message);
+    else { setCurrency(next); setNotice("Devise du compte enregistrée."); }
+  }
 
   async function addClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!supabase || !user) return;
@@ -203,7 +217,7 @@ export default function Home() {
         <div className="sidebar-bottom"><div className="help-card"><span className="help-icon">✦</span><strong>Votre commerce, organisé</strong><p>Clients, commandes et dépenses réunis au même endroit.</p></div><div className="profile"><span className="avatar">{(user.email || "BM").slice(0, 2).toUpperCase()}</span><span className="profile-text"><strong>{user.email}</strong><small>Compte connecté</small></span><button className="logout-button" onClick={signOut}>Quitter</button></div></div>
       </aside>
       <section className="main-area">
-        <header className="topbar"><div className="breadcrumb">Espace de travail <span>/</span> <strong>{navigation.find(n => n.id === section)?.label}</strong></div><div className="top-actions"><select className="currency-select" aria-label="Devise" value={currency} onChange={e => setCurrency(e.target.value as Currency)}><option value="GNF">GNF</option><option value="EUR">EUR</option><option value="USD">USD</option></select><span className="secure-pill">● COMPTE PRIVÉ</span></div></header>
+        <header className="topbar"><div className="breadcrumb">Espace de travail <span>/</span> <strong>{navigation.find(n => n.id === section)?.label}</strong></div><div className="top-actions"><select className="currency-select" aria-label="Devise" value={currency} onChange={e => void changeCurrency(e.target.value as Currency)} disabled={products.length + orders.length + expenses.length > 0} title={products.length + orders.length + expenses.length > 0 ? "La devise ne peut plus être modifiée après la première saisie." : "Choisir la devise du compte"}><option value="GNF">GNF</option><option value="EUR">EUR</option><option value="USD">USD</option></select><span className="secure-pill">● COMPTE PRIVÉ</span></div></header>
         <div className="content">
           <div className="welcome-row"><div><div className="eyebrow">VOTRE ACTIVITÉ EN UN COUP D'ŒIL</div><h1>{section === "overview" ? "Bonjour, bienvenue 👋" : navigation.find(n => n.id === section)?.label}</h1><p className="subheading">{section === "overview" ? "Voici les chiffres de votre commerce." : "Gérez vos informations depuis votre espace personnel."}</p></div><button className="date-button" onClick={() => void loadWorkspace()}>↻ &nbsp; Actualiser</button></div>
           {notice && <div className="notice"><span>ⓘ</span>{notice}<button onClick={() => setNotice("")} aria-label="Fermer">×</button></div>}
